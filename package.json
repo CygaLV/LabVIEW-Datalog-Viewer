@@ -1,0 +1,42 @@
+{
+  "name": "datalog-reader",
+  "displayName": "LabVIEW Datalog Viewer",
+  "description": "A community-built VS Code extension for viewing National Instruments LabVIEW Datalog files. Not affiliated with or endorsed by NI.",
+  "version": "0.1.0",
+  "publisher": "your-publisher-id",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Visualization"
+  ],
+  "keywords": [
+    "LabVIEW",
+    "Datalog",
+    "data viewer",
+    "binary"
+  ],
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onCommand:datalogReader.open"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "datalogReader.open",
+        "title": "LabVIEW Datalog Viewer: Open Datalog File"
+      }
+    ]
+  },
+  "scripts": {
+    "test": "node --test",
+    "vscode:prepublish": "npm test",
+    "package:vsix": "vsce package",
+    "publish:marketplace": "vsce publish"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.9.2"
+  }
+}

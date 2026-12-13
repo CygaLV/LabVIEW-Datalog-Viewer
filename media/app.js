@@ -1,0 +1,404 @@
+const vscode = acquireVsCodeApi();
+const integerTypes = ['i8', 'u8', 'i16', 'u16', 'i32', 'u32', 'i64', 'u64'];
+const supportedTypes = [
+  'cluster',
+  'string',
+  ...integerTypes,
+  'sng',
+  'dbl',
+  'ext',
+  'enum',
+  'array',
+];
+const arrayElementTypes = ['string', ...integerTypes, 'sng', 'dbl', 'ext', 'enum'];
+const typeLabels = {
+  cluster: 'Cluster',
+  string: 'String',
+  i8: 'I8',
+  u8: 'U8',
+  i16: 'I16',
+  u16: 'U16',
+  i32: 'I32',
+  u32: 'U32',
+  i64: 'I64',
+  u64: 'U64',
+  sng: 'SGL',
+  dbl: 'DBL',
+  ext: 'EXT',
+  enum: 'Enum',
+  array: 'Array',
+};
+const extFormats = [
+  ['binary128', 'IEEE binary128 (16 bytes)'],
+  ['x87-80', 'x87 extended (10 bytes)'],
+  ['x87-96', 'x87 extended padded to 12 bytes'],
+  ['x87-128', 'x87 extended padded to 16 bytes'],
+];
+const typeTree = document.getElementById('type-tree');
+const saveTypeButton = document.getElementById('save-type');
+const saveStatus = document.getElementById('save-status');
+const fileName = document.getElementById('file-name');
+const pageStatus = document.getElementById('page-status');
+const tableContainer = document.getElementById('table-container');
+const message = document.getElementById('message');
+const pageSizeInput = document.getElementById('page-size');
+const loadPageButton = document.getElementById('load-page');
+const previousButton = document.getElementById('previous-page');
+const nextButton = document.getElementById('next-page');
+
+let schema = { name: 'Record', type: 'cluster', fields: [] };
+let pageHistory = [];
+let messageTimeout;
+let saveStatusTimeout;
+
+function showMessage(text, isError = false) {
+  clearTimeout(messageTimeout);
+  message.textContent = text;
+  message.className = isError ? 'error' : '';
+  if (text) {
+    messageTimeout = setTimeout(() => {
+      message.textContent = '';
+      message.className = '';
+    }, 4000);
+  }
+}
+
+function showTableError(text) {
+  const error = document.createElement('p');
+  error.className = 'table-error';
+  error.setAttribute('role', 'alert');
+  error.textContent = text;
+  tableContainer.replaceChildren(error);
+  pageStatus.textContent = 'Records could not be displayed.';
+  previousButton.disabled = true;
+  nextButton.disabled = true;
+  showMessage('');
+}
+
+function showSaveStatus(text, isError = false) {
+  clearTimeout(saveStatusTimeout);
+  saveStatus.textContent = text;
+  saveStatus.className = isError ? 'error' : '';
+  if (text) {
+    saveStatusTimeout = setTimeout(() => {
+      saveStatus.textContent = '';
+      saveStatus.className = '';
+    }, 4000);
+  }
+}
+
+function createTypeSelect(value, options) {
+  const select = document.createElement('select');
+  for (const option of options) {
+    const element = document.createElement('option');
+    element.value = option;
+    element.textContent = typeLabels[option] || option;
+    element.selected = option === value;
+    select.append(element);
+  }
+  return select;
+}
+
+function addScalarConfiguration(container, node, isArrayElement = false) {
+  const type = isArrayElement ? node.elementType : node.type;
+  if (type === 'enum') {
+    const representationKey = isArrayElement ? 'elementRepresentation' : 'representation';
+    const labelsKey = isArrayElement ? 'elementLabels' : 'labels';
+    node[representationKey] ||= 'u16';
+    node[labelsKey] ||= [];
+
+    const representation = createTypeSelect(node[representationKey], integerTypes);
+    representation.setAttribute('aria-label', 'Enum storage representation');
+    representation.addEventListener('change', () => {
+      node[representationKey] = representation.value;
+    });
+
+    const labels = document.createElement('textarea');
+    labels.rows = 2;
+    labels.placeholder = 'Enum labels, one per line (optional)';
+    labels.setAttribute('aria-label', 'Enum labels');
+    labels.value = node[labelsKey].join('\n');
+    labels.addEventListener('input', () => {
+      node[labelsKey] = labels.value.split(/\r?\n/);
+    });
+    container.append(representation, labels);
+  } else if (type === 'ext') {
+    const formatKey = isArrayElement ? 'elementFormat' : 'format';
+    node[formatKey] ||= 'binary128';
+    const format = document.createElement('select');
+    format.setAttribute('aria-label', 'EXT storage format');
+    for (const [value, label] of extFormats) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      option.selected = value === node[formatKey];
+      format.append(option);
+    }
+    format.addEventListener('change', () => {
+      node[formatKey] = format.value;
+    });
+    container.append(format);
+  }
+}
+
+function createFieldList(fields, depth) {
+  const list = document.createElement('div');
+  list.className = 'field-list';
+
+  fields.forEach((field, index) => {
+    const row = document.createElement('div');
+    row.className = 'field';
+
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.value = field.name;
+    nameInput.setAttribute('aria-label', 'Field name');
+    nameInput.addEventListener('input', () => {
+      field.name = nameInput.value;
+    });
+
+    const typeSelect = createTypeSelect(field.type, supportedTypes);
+    typeSelect.addEventListener('change', () => {
+      field.type = typeSelect.value;
+      delete field.fields;
+      delete field.elementType;
+      delete field.elementFormat;
+      delete field.elementRepresentation;
+      delete field.elementLabels;
+      delete field.representation;
+      delete field.labels;
+      delete field.format;
+      if (field.type === 'cluster') {
+        field.fields = [];
+      } else if (field.type === 'array') {
+        field.elementType = 'dbl';
+      } else if (field.type === 'enum') {
+        field.representation = 'u16';
+        field.labels = [];
+      } else if (field.type === 'ext') {
+        field.format = 'binary128';
+      }
+      renderTypeTree();
+    });
+
+    const removeButton = document.createElement('button');
+    removeButton.type = 'button';
+    removeButton.textContent = 'Remove';
+    removeButton.className = 'secondary';
+    removeButton.addEventListener('click', () => {
+      fields.splice(index, 1);
+      renderTypeTree();
+    });
+
+    row.append(nameInput, typeSelect);
+    if (field.type === 'array') {
+      const elementTypeSelect = createTypeSelect(field.elementType, arrayElementTypes);
+      elementTypeSelect.setAttribute('aria-label', 'Array element type');
+      elementTypeSelect.addEventListener('change', () => {
+        field.elementType = elementTypeSelect.value;
+        delete field.elementFormat;
+        delete field.elementRepresentation;
+        delete field.elementLabels;
+        if (field.elementType === 'enum') {
+          field.elementRepresentation = 'u16';
+          field.elementLabels = [];
+        } else if (field.elementType === 'ext') {
+          field.elementFormat = 'binary128';
+        }
+        renderTypeTree();
+      });
+      row.append(elementTypeSelect);
+      addScalarConfiguration(row, field, true);
+    } else if (field.type !== 'cluster' && field.type !== 'string') {
+      addScalarConfiguration(row, field);
+    }
+    row.append(removeButton);
+    list.append(row);
+
+    if (field.type === 'cluster') {
+      const children = createFieldList(field.fields, depth + 1);
+      list.append(children);
+      if (depth < 16) {
+        const addButton = document.createElement('button');
+        addButton.type = 'button';
+        addButton.className = 'secondary add-field';
+        addButton.textContent = 'Add cluster field';
+        addButton.addEventListener('click', () => {
+          field.fields.push({ name: `Field ${field.fields.length + 1}`, type: 'string' });
+          renderTypeTree();
+        });
+        list.append(addButton);
+      }
+    }
+  });
+
+  return list;
+}
+
+function renderTypeTree() {
+  typeTree.replaceChildren();
+  const fields = createFieldList(schema.fields, 1);
+  const addButton = document.createElement('button');
+  addButton.type = 'button';
+  addButton.textContent = 'Add field';
+  addButton.addEventListener('click', () => {
+    schema.fields.push({ name: `Field ${schema.fields.length + 1}`, type: 'string' });
+    renderTypeTree();
+  });
+  typeTree.append(fields, addButton);
+}
+
+function flattenColumns(fields, prefix = [], parentName = '') {
+  const columns = [];
+  for (const field of fields) {
+    const name = parentName ? `${parentName}.${field.name}` : field.name;
+    const path = [...prefix, field.name];
+    if (field.type === 'cluster') {
+      columns.push(...flattenColumns(field.fields, path, name));
+    } else {
+      columns.push({ name, path });
+    }
+  }
+  return columns;
+}
+
+function valueAtPath(row, path) {
+  return path.reduce((value, key) => value && value[key], row);
+}
+
+function formatValue(value) {
+  if (Array.isArray(value)) {
+    const preview = value.slice(0, 6)
+      .map(formatScalar)
+      .join(', ');
+    return `[${value.length}] ${preview}${value.length > 6 ? ', …' : ''}`;
+  }
+  return formatScalar(value);
+}
+
+function formatScalar(value) {
+  if (value && typeof value === 'object' && 'enumValue' in value) {
+    const rawValue = String(value.enumValue);
+    return value.label === null ? rawValue : `${value.label} (${rawValue})`;
+  }
+  if (typeof value === 'string') {
+    return value;
+  }
+  return value === null || value === undefined ? '' : String(value);
+}
+
+function renderPage(page) {
+  const columns = flattenColumns(page.schema.fields);
+  if (columns.length === 0) {
+    throw new Error('Add at least one field to the cluster before loading records.');
+  }
+
+  const table = document.createElement('table');
+  const head = document.createElement('thead');
+  const headerRow = document.createElement('tr');
+  const recordHeader = document.createElement('th');
+  recordHeader.textContent = '#';
+  headerRow.append(recordHeader);
+  for (const column of columns) {
+    const cell = document.createElement('th');
+    cell.textContent = column.name;
+    headerRow.append(cell);
+  }
+  head.append(headerRow);
+  table.append(head);
+
+  const body = document.createElement('tbody');
+  page.rows.forEach((row, rowIndex) => {
+    const tableRow = document.createElement('tr');
+    const numberCell = document.createElement('th');
+    numberCell.textContent = String(page.startRecord + rowIndex + 1);
+    tableRow.append(numberCell);
+    for (const column of columns) {
+      const cell = document.createElement('td');
+      const value = valueAtPath(row, column.path);
+      cell.textContent = formatValue(value);
+      if (Array.isArray(value)) {
+        cell.title = JSON.stringify(value);
+      }
+      tableRow.append(cell);
+    }
+    body.append(tableRow);
+  });
+  table.append(body);
+  tableContainer.replaceChildren(table);
+  pageStatus.textContent = `Records ${page.startRecord + 1}–${page.startRecord + page.rows.length} of ${page.recordCount}`;
+  previousButton.disabled = !page.hasPrevious;
+  nextButton.disabled = !page.hasNext;
+  showMessage('');
+}
+
+loadPageButton.addEventListener('click', () => {
+  pageHistory = [];
+  requestPage(0);
+});
+
+previousButton.addEventListener('click', () => {
+  const previous = pageHistory.pop();
+  if (previous !== undefined) {
+    requestPage(previous);
+  }
+});
+
+nextButton.addEventListener('click', () => {
+  const displayedStart = Number(pageStatus.dataset.startRecord || 0);
+  pageHistory.push(displayedStart);
+  requestPage(displayedStart + Number(pageStatus.dataset.pageSize || 50));
+});
+
+function requestPage(startRecord) {
+  if (!pageSizeInput.reportValidity()) {
+    return;
+  }
+  vscode.postMessage({
+    type: 'loadPage',
+    schema,
+    startRecord,
+    pageSize: Number(pageSizeInput.value),
+  });
+}
+
+saveTypeButton.addEventListener('click', () => {
+  showSaveStatus('');
+  vscode.postMessage({ type: 'saveType', schema });
+});
+
+window.addEventListener('message', (event) => {
+  const data = event.data;
+  if (data.type === 'init') {
+    fileName.textContent = `${data.fileName} · ${data.recordCount} records · type: ${data.typeFile}`;
+    schema = data.schema;
+    renderTypeTree();
+    pageStatus.textContent = `${data.recordCount} records available. Define the record type, then load a page.`;
+    loadPageButton.disabled = data.recordCount === 0;
+    return;
+  }
+  if (data.type === 'page') {
+    try {
+      renderPage(data);
+      pageStatus.dataset.startRecord = String(data.startRecord);
+      pageStatus.dataset.pageSize = String(data.rows.length);
+    } catch (error) {
+      showTableError(error.message);
+    }
+    return;
+  }
+  if (data.type === 'typeSaved') {
+    showSaveStatus(`Saved to ${data.typeFile}.`);
+    return;
+  }
+  if (data.type === 'saveError') {
+    showSaveStatus(data.message, true);
+    return;
+  }
+  if (data.type === 'error') {
+    showTableError(data.message);
+  }
+});
+
+renderTypeTree();
+vscode.postMessage({ type: 'ready' });

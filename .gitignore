@@ -1,0 +1,6 @@
+node_modules/
+*.vsix
+*.dat
+*.dat.type.json
+*.dat.datalog.json
+npm-debug.log*

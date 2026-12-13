@@ -1,0 +1,9 @@
+.vscode/**
+.git/**
+.github/**
+node_modules/**
+test/**
+*.dat
+*.dat.type.json
+*.vsix
+npm-debug.log
