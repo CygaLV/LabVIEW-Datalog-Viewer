@@ -1,6 +1,8 @@
 const fs = require('node:fs/promises');
+const { parseTypeDescriptor } = require('./typeDescriptor');
 
 const HEADER_SIZE = 16;
+const MAX_TYPE_DESCRIPTOR_BYTES = 4 * 1024 * 1024;
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_RECORDS = 10_000;
 const MAX_PAGE_BYTES = 8 * 1024 * 1024;
@@ -388,7 +390,25 @@ async function openDatalog(filePath) {
   try {
     const stat = await handle.stat();
     const header = parseHeader(await readExactly(handle, 0, HEADER_SIZE), stat.size);
-    return { handle, fileSize: stat.size, header };
+    const typeDescriptorLength = header.indexOffset - HEADER_SIZE;
+    let suggestedSchema;
+    let typeWarning;
+    if (typeDescriptorLength > MAX_TYPE_DESCRIPTOR_BYTES) {
+      typeWarning = `The file's type metadata exceeds the ${MAX_TYPE_DESCRIPTOR_BYTES}-byte parsing limit.`;
+    } else if (typeDescriptorLength > 0) {
+      try {
+        const typeDescriptor = await readExactly(handle, HEADER_SIZE, typeDescriptorLength);
+        suggestedSchema = parseTypeDescriptor(typeDescriptor);
+        if (!suggestedSchema) {
+          typeWarning = 'The file does not contain a recognizable record type descriptor.';
+        } else {
+          validateSchema(suggestedSchema);
+        }
+      } catch (error) {
+        typeWarning = error.message;
+      }
+    }
+    return { handle, fileSize: stat.size, header, suggestedSchema, typeWarning };
   } catch (error) {
     await handle.close();
     throw error;

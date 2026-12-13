@@ -380,7 +380,16 @@ window.addEventListener('message', (event) => {
     fileName.textContent = `${data.fileName} · ${data.recordCount} records · type: ${data.typeFile}`;
     schema = data.schema;
     renderTypeTree();
-    pageStatus.textContent = `${data.recordCount} records available. Define the record type, then load a page.`;
+    if (data.schemaSource === 'metadata') {
+      pageStatus.textContent = 'Record type suggested from file metadata. Review or edit it, then load a page.';
+    } else if (data.schemaSource === 'saved') {
+      pageStatus.textContent = 'Loaded saved record type. Review or edit it, then load a page.';
+    } else if (data.typeWarning) {
+      pageStatus.textContent = 'Could not read the file type metadata. Define the record type manually.';
+      pageStatus.title = data.typeWarning;
+    } else {
+      pageStatus.textContent = `${data.recordCount} records available. Define the record type, then load a page.`;
+    }
     loadPageButton.disabled = data.recordCount === 0;
     return;
   }

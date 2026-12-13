@@ -4,6 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 const { decodeRecord, openDatalog, readPage } = require('../src/datalog');
+const { parseTypeDescriptor } = require('../src/typeDescriptor');
 
 const sampleSchema = {
   name: 'Record',
@@ -13,6 +14,17 @@ const sampleSchema = {
     { name: 'values', type: 'array', elementType: 'dbl' },
   ],
 };
+
+const clusterTypeDescriptor = Buffer.from(
+  '00000005' +
+  '001a4030ffffffff105265636f726420494420537472696e6700' +
+  '000c402107426f6f6c65616e' +
+  '000c400a074e756d65726963' +
+  '0012405000020001000207436c7573746572' +
+  '003900f1000000000000000112446174616c6f67205265636f72642e63746c001d40500002000000030e446174616c6f67205265636f726400' +
+  '00010004',
+  'hex',
+);
 
 function makeString(value) {
   const text = Buffer.from(value, 'utf8');
@@ -29,9 +41,9 @@ function makeRecord(id, values) {
   return Buffer.concat([makeString(id), length, numbers]);
 }
 
-function makeDatalog(records) {
+function makeDatalog(records, typeDescriptor = Buffer.alloc(0)) {
   const headerSize = 16;
-  const indexOffset = headerSize;
+  const indexOffset = headerSize + typeDescriptor.length;
   const indexSize = records.length * 4;
   const dataOffset = indexOffset + indexSize;
   const offsets = [];
@@ -48,12 +60,114 @@ function makeDatalog(records) {
 
   const index = Buffer.alloc(indexSize);
   offsets.forEach((offset, indexNumber) => index.writeUInt32BE(offset, indexNumber * 4));
-  return Buffer.concat([header, index, ...records]);
+  return Buffer.concat([header, typeDescriptor, index, ...records]);
 }
 
 test('decodes cluster strings and arrays of DBL values', () => {
   const decoded = decodeRecord(makeRecord('sample', [1.25, -2.5]), sampleSchema);
   assert.deepEqual(decoded, { id: 'sample', values: [1.25, -2.5] });
+});
+
+test('uses embedded type metadata as an editable record type suggestion', async (t) => {
+  const doubleBytes = Buffer.alloc(8);
+  doubleBytes.writeDoubleBE(3.25);
+  const record = Buffer.concat([
+    makeString('sample'),
+    Buffer.from([1]),
+    doubleBytes,
+  ]);
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'labview-datalog-viewer-'));
+  const filePath = path.join(directory, 'metadata.dat');
+  await fs.writeFile(filePath, makeDatalog([record], clusterTypeDescriptor));
+  t.after(() => fs.rm(directory, { recursive: true, force: true }));
+
+  const datalog = await openDatalog(filePath);
+  t.after(() => datalog.handle.close());
+
+  assert.deepEqual(datalog.suggestedSchema, {
+    name: 'Record',
+    type: 'cluster',
+    fields: [
+      { name: 'Record ID String', type: 'string' },
+      {
+        name: 'Cluster',
+        type: 'cluster',
+        fields: [
+          { name: 'Boolean', type: 'boolean' },
+          { name: 'Numeric', type: 'dbl' },
+        ],
+      },
+    ],
+  });
+  assert.equal(datalog.typeWarning, undefined);
+  const page = await readPage(
+    datalog.handle,
+    datalog.fileSize,
+    datalog.header,
+    datalog.suggestedSchema,
+    0,
+  );
+  assert.deepEqual(page.rows, [{
+    'Record ID String': 'sample',
+    Cluster: { Boolean: true, Numeric: 3.25 },
+  }]);
+});
+
+test('keeps the file open when its type metadata is unsupported', async (t) => {
+  const unsupportedDescriptor = Buffer.from('000000010004ffff00010000', 'hex');
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'labview-datalog-viewer-'));
+  const filePath = path.join(directory, 'unsupported-metadata.dat');
+  await fs.writeFile(filePath, makeDatalog([makeString('sample')], unsupportedDescriptor));
+  t.after(() => fs.rm(directory, { recursive: true, force: true }));
+
+  const datalog = await openDatalog(filePath);
+  t.after(() => datalog.handle.close());
+
+  assert.equal(datalog.header.recordCount, 1);
+  assert.equal(datalog.suggestedSchema, undefined);
+  assert.match(datalog.typeWarning, /unsupported type 0xffff/);
+});
+
+test('detects array types and enum labels from embedded metadata', () => {
+  const arrayDescriptor = Buffer.from(
+    '00000004' +
+    '001a4030ffffffff105265636f726420494420537472696e6700' +
+    '000c400a074e756d65726963' +
+    '001a40400001ffffffff00010c4e756d65726963204461746100' +
+    '003900f1000000000000000112446174616c6f67205265636f72642e63746c001d40500002000000020e446174616c6f67205265636f726400' +
+    '00010003',
+    'hex',
+  );
+  const enumDescriptor = Buffer.from(
+    '00000003' +
+    '001a4030ffffffff105265636f726420494420537472696e6700' +
+    '001a401600030354686503466f78054a756d707304456e756d00' +
+    '003900f1000000000000000112446174616c6f67205265636f72642e63746c001d40500002000000010e446174616c6f67205265636f726400' +
+    '00010002',
+    'hex',
+  );
+
+  assert.deepEqual(parseTypeDescriptor(arrayDescriptor), {
+    name: 'Record',
+    type: 'cluster',
+    fields: [
+      { name: 'Record ID String', type: 'string' },
+      { name: 'Numeric Data', type: 'array', elementType: 'dbl' },
+    ],
+  });
+  assert.deepEqual(parseTypeDescriptor(enumDescriptor), {
+    name: 'Record',
+    type: 'cluster',
+    fields: [
+      { name: 'Record ID String', type: 'string' },
+      {
+        name: 'Enum',
+        type: 'enum',
+        representation: 'u16',
+        labels: ['The', 'Fox', 'Jumps'],
+      },
+    ],
+  });
 });
 
 test('decodes Booleans inside clusters and arrays', () => {

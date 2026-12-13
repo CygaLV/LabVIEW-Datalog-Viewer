@@ -5,7 +5,7 @@ A community-built VS Code extension for viewing National Instruments LabVIEW Dat
 ## Features
 
 - Choose a local LabVIEW Datalog file from the Command Palette.
-- Define the record cluster in a visual tree editor.
+- Start from the record structure and field names detected in the file metadata, then edit them in the visual tree editor.
 - Choose the number of records to inspect per page (50 by default, up to 10,000).
 - Read indexed record ranges instead of loading the entire file.
 - Save and reuse the type definition beside the Datalog file.
@@ -25,4 +25,4 @@ Pages are capped at 8 MiB. A page may contain fewer records than requested if it
 4. Define the record cluster and select **Load page**.
 5. Use **Previous** and **Next** to browse the records.
 
-The type definition is saved beside the source file as `<filename>.dat.type.json`. Array values are joined with commas in a single Excel cell.
+The type definition is saved beside the source file as `<filename>.dat.type.json`. A saved type definition takes precedence over the suggestion in the Datalog metadata. Array values are joined with commas in a single Excel cell.

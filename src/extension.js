@@ -13,13 +13,15 @@ function sidecarPath(filePath) {
   return `${filePath}.type.json`;
 }
 
-async function loadSchema(filePath) {
+async function loadSchema(filePath, suggestedSchema) {
   try {
     const contents = await fs.readFile(sidecarPath(filePath), 'utf8');
-    return validateSchema(JSON.parse(contents));
+    return { schema: validateSchema(JSON.parse(contents)), source: 'saved' };
   } catch (error) {
     if (error.code === 'ENOENT') {
-      return { name: 'Record', type: 'cluster', fields: [] };
+      return suggestedSchema
+        ? { schema: suggestedSchema, source: 'metadata' }
+        : { schema: { name: 'Record', type: 'cluster', fields: [] }, source: 'manual' };
     }
     throw new Error(`Could not read the type file: ${error.message}`);
   }
@@ -203,12 +205,14 @@ function createPanel(context, fileUri) {
       datalog = undefined;
       return;
     }
-    const schema = await loadSchema(fileUri.fsPath);
+    const loadedType = await loadSchema(fileUri.fsPath, datalog.suggestedSchema);
     panel.webview.postMessage({
       type: 'init',
       fileName: path.basename(fileUri.fsPath),
       recordCount: datalog.header.recordCount,
-      schema,
+      schema: loadedType.schema,
+      schemaSource: loadedType.source,
+      typeWarning: loadedType.source === 'manual' ? datalog.typeWarning : undefined,
       typeFile: path.basename(sidecarPath(fileUri.fsPath)),
     });
   }
