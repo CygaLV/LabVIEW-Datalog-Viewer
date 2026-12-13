@@ -174,7 +174,7 @@ test('reads records in pages without loading the complete file', async (t) => {
     makeRecord('one', [1.5, 2.5]),
     makeRecord('two', [3.5]),
   ]);
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'datalog-reader-'));
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'labview-datalog-viewer-'));
   const filePath = path.join(directory, 'sample.dat');
   await fs.writeFile(filePath, bytes);
   t.after(() => fs.rm(directory, { recursive: true, force: true }));
@@ -199,7 +199,7 @@ test('uses the requested page size and rejects invalid sizes', async (t) => {
     makeRecord('one', [1.5]),
     makeRecord('two', [2.5]),
   ]);
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'datalog-reader-'));
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'labview-datalog-viewer-'));
   const filePath = path.join(directory, 'sample.dat');
   await fs.writeFile(filePath, bytes);
   t.after(() => fs.rm(directory, { recursive: true, force: true }));
@@ -217,7 +217,7 @@ test('uses the requested page size and rejects invalid sizes', async (t) => {
 });
 
 test('rejects files without the LabVIEW Datalog signature', async (t) => {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'datalog-reader-'));
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'labview-datalog-viewer-'));
   const filePath = path.join(directory, 'not-datalog.dat');
   await fs.writeFile(filePath, Buffer.alloc(32));
   t.after(() => fs.rm(directory, { recursive: true, force: true }));
