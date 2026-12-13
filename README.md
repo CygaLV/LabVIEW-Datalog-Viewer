@@ -19,10 +19,44 @@ Pages are capped at 8 MiB. A page may contain fewer records than requested if it
 
 ## Usage
 
-1. Install **LabVIEW Datalog Viewer** from the VS Code Marketplace.
-2. Run **LabVIEW Datalog Viewer: Open Datalog File** from the Command Palette.
-3. Select a `.dat` file.
-4. Define the record cluster and select **Load page**.
-5. Use **Previous** and **Next** to browse the records.
+### Open a Datalog file
 
-The type definition is saved beside the source file as `<filename>.dat.type.json`. A saved type definition takes precedence over the suggestion in the Datalog metadata. Array values are joined with commas in a single Excel cell.
+1. Install **LabVIEW Datalog Viewer** from the VS Code Marketplace.
+2. Open the Command Palette (`Ctrl+Shift+P` on Windows/Linux or `Cmd+Shift+P` on macOS).
+3. Run **LabVIEW Datalog Viewer: Open Datalog File** and select a local `.dat` file.
+4. The file opens in a viewer tab. Its name and the number of records are shown above the record type editor.
+
+The extension reads the type descriptor embedded in the file, when it can, and uses it to suggest field names and structure. Review the suggestion before loading data. If a type definition has already been saved for this file, that saved definition is used instead. If the metadata is missing or unsupported, define the record type manually.
+
+### Define or edit the record type
+
+Each Datalog record is described as a top-level **Cluster**. The fields must match the values in the file in both order and type; an incorrect definition can cause records to be misread.
+
+- Edit a field name directly in its text box.
+- Select a field's type from its type menu.
+- Use **Add field** to add a top-level field, or **Add cluster field** to add a field inside a cluster.
+- Use **Remove** to delete a field.
+- For an **Array**, choose its element type. Only one-dimensional arrays of supported scalar types are supported.
+- For an **Enum**, choose its integer storage representation. Optionally enter one label per line; the label order must match the enum values in the file.
+
+Supported field types are clusters, Booleans, strings, signed and unsigned 8/16/32/64-bit integers, SGL, DBL, EXT and enums. Boolean values are stored as a byte (`0` or `1`). EXT values are supported as IEEE binary128 (16 bytes). I64/U64 values are displayed as decimal strings to preserve precision.
+
+Select **Load page** to decode records using the current definition. If the decoded values do not look right, check the field order and types, adjust the definition, and load the page again.
+
+Select **Save record type** to reuse the current definition. It is saved next to the Datalog file as `<filename>.dat.type.json` (for example, `measurements.dat.type.json`). The saved definition is used the next time that Datalog file is opened, ahead of any embedded metadata suggestion.
+
+### Browse records
+
+Set **Records per page** to a value from 1 to 10,000, then select **Load page**. Use **Previous** and **Next** to browse the file. The viewer reads indexed record ranges rather than loading the entire file into memory.
+
+Pages are capped at 8 MiB, so a page may contain fewer records than requested. A single record larger than this limit is reported as an error.
+
+### Export to Excel
+
+Load a page before using **Export page**. This exports only the currently displayed page, using the type definition with which that page was loaded.
+
+Select **Export file** to export all records using the current type definition. The extension reads the file in batches and shows progress. For either option, choose a local destination in the save dialog; the result is an `.xlsx` workbook with a `Records` worksheet.
+
+Nested cluster fields are flattened into columns with dot-separated names (for example, `Settings.Enabled`). Each array is written into a single cell with its values separated by commas. Enum cells include the label and raw numeric value when a label is available. The record number is included in the first column.
+
+Complex and fixed-point values, multidimensional arrays, and non-local files are not currently supported.
