@@ -3,7 +3,11 @@
   "displayName": "LabVIEW Datalog Viewer",
   "description": "A community-built VS Code extension for viewing National Instruments LabVIEW Datalog files. Not affiliated with or endorsed by NI.",
   "version": "0.1.0",
-  "publisher": "your-publisher-id",
+  "publisher": "Cyga",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CygaLV/LabVIEW-Datalog-Viewer.git"
+  },
   "license": "MIT",
   "icon": "media/icon.png",
   "engines": {
