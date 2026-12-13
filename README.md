@@ -25,23 +25,3 @@ Pages are capped at 8 MiB. A page may contain fewer records than requested if it
 5. Use **Previous** and **Next** to browse the records.
 
 The type definition is saved beside the source file as `<filename>.dat.type.json`.
-
-## Development
-
-1. Open this folder in VS Code.
-2. Run `npm install`.
-3. Press `F5` to start an Extension Development Host.
-4. Run `npm test` for the focused decoder tests.
-5. Use Node.js 22 or newer and run `npm run package:vsix` to create a VSIX package.
-
-Before publishing, replace the provisional `publisher` value in `package.json` with the ID of your Marketplace publisher.
-
-## Publishing
-
-1. Create a publisher at <https://marketplace.visualstudio.com/manage>.
-2. Replace `your-publisher-id` in `package.json` with that publisher ID.
-3. Create an Azure DevOps personal access token with Marketplace (Manage) scope.
-4. Run `npx vsce login <publisher-id>` and enter the token when prompted. Do not commit or share the token.
-5. Run `npm run publish:marketplace`.
-
-Adding a public repository URL to the `repository` field in `package.json` is recommended. The package can be built without it, but `vsce` will show a warning.
