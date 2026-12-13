@@ -41,9 +41,15 @@ const pageSizeInput = document.getElementById('page-size');
 const loadPageButton = document.getElementById('load-page');
 const previousButton = document.getElementById('previous-page');
 const nextButton = document.getElementById('next-page');
+const exportPageButton = document.getElementById('export-page');
+const exportFileButton = document.getElementById('export-file');
+const exportStatus = document.getElementById('export-status');
 
 let schema = { name: 'Record', type: 'cluster', fields: [] };
 let pageHistory = [];
+let initialized = false;
+let displayedPage = false;
+let exporting = false;
 let messageTimeout;
 let saveStatusTimeout;
 
@@ -222,6 +228,12 @@ function renderTypeTree() {
     renderTypeTree();
   });
   typeTree.append(fields, addButton);
+  updateExportButtons();
+}
+
+function updateExportButtons() {
+  exportPageButton.disabled = !displayedPage || exporting;
+  exportFileButton.disabled = !initialized || schema.fields.length === 0 || exporting;
 }
 
 function flattenColumns(fields, prefix = [], parentName = '') {
@@ -330,6 +342,8 @@ function requestPage(startRecord) {
   if (!pageSizeInput.reportValidity()) {
     return;
   }
+  displayedPage = false;
+  updateExportButtons();
   vscode.postMessage({
     type: 'loadPage',
     schema,
@@ -337,6 +351,22 @@ function requestPage(startRecord) {
     pageSize: Number(pageSizeInput.value),
   });
 }
+
+exportPageButton.addEventListener('click', () => {
+  exporting = true;
+  exportStatus.textContent = 'Preparing page export…';
+  exportStatus.className = '';
+  updateExportButtons();
+  vscode.postMessage({ type: 'exportPage' });
+});
+
+exportFileButton.addEventListener('click', () => {
+  exporting = true;
+  exportStatus.textContent = 'Preparing file export…';
+  exportStatus.className = '';
+  updateExportButtons();
+  vscode.postMessage({ type: 'exportFile', schema });
+});
 
 saveTypeButton.addEventListener('click', () => {
   showSaveStatus('');
@@ -346,6 +376,7 @@ saveTypeButton.addEventListener('click', () => {
 window.addEventListener('message', (event) => {
   const data = event.data;
   if (data.type === 'init') {
+    initialized = true;
     fileName.textContent = `${data.fileName} · ${data.recordCount} records · type: ${data.typeFile}`;
     schema = data.schema;
     renderTypeTree();
@@ -356,6 +387,8 @@ window.addEventListener('message', (event) => {
   if (data.type === 'page') {
     try {
       renderPage(data);
+      displayedPage = true;
+      updateExportButtons();
       pageStatus.dataset.startRecord = String(data.startRecord);
       pageStatus.dataset.pageSize = String(data.rows.length);
     } catch (error) {
@@ -371,7 +404,30 @@ window.addEventListener('message', (event) => {
     showSaveStatus(data.message, true);
     return;
   }
+  if (data.type === 'exportStarted') {
+    exporting = true;
+    exportStatus.textContent = 'Exporting…';
+    exportStatus.className = '';
+    updateExportButtons();
+    return;
+  }
+  if (data.type === 'exportFinished') {
+    exporting = false;
+    exportStatus.textContent = data.message;
+    exportStatus.className = '';
+    updateExportButtons();
+    return;
+  }
+  if (data.type === 'exportError') {
+    exporting = false;
+    exportStatus.textContent = data.message;
+    exportStatus.className = 'error';
+    updateExportButtons();
+    return;
+  }
   if (data.type === 'error') {
+    displayedPage = false;
+    updateExportButtons();
     showTableError(data.message);
   }
 });

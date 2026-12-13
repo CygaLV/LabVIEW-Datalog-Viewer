@@ -1,9 +1,16 @@
 .vscode/**
 .git/**
 .github/**
-node_modules/**
 test/**
 *.dat
 *.dat.type.json
 *.vsix
 npm-debug.log
+node_modules/**/*.md
+node_modules/**/*.map
+node_modules/**/*.ts
+node_modules/**/test/**
+node_modules/**/tests/**
+node_modules/**/docs/**
+node_modules/**/examples/**
+node_modules/exceljs/dist/**

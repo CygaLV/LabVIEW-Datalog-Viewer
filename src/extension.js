@@ -3,8 +3,11 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const vscode = require('vscode');
 const { openDatalog, readPage, validateSchema } = require('./datalog');
+const { writeXlsx } = require('./xlsxExport');
 
 let output;
+
+const EXPORT_PAGE_SIZE = 10_000;
 
 function sidecarPath(filePath) {
   return `${filePath}.type.json`;
@@ -91,6 +94,11 @@ function createPanel(context, fileUri) {
         </div>
       </div>
       <div id="table-container" class="table-container"></div>
+      <div id="export-actions" class="actions">
+        <button id="export-page" type="button" disabled>Export page</button>
+        <button id="export-file" type="button" disabled>Export file</button>
+        <span id="export-status" role="status" aria-live="polite"></span>
+      </div>
     </section>
   </main>
   <div id="message" role="status" aria-live="polite"></div>
@@ -99,8 +107,90 @@ function createPanel(context, fileUri) {
 </html>`;
 
   let datalog;
+  let currentPage;
   let disposed = false;
   let initializing = false;
+  let exporting = false;
+
+  async function exportRecords(kind, requestedSchema) {
+    if (!datalog) {
+      throw new Error('The Datalog file is not ready yet.');
+    }
+    if (exporting) {
+      throw new Error('An export is already in progress.');
+    }
+    if (kind === 'page' && !currentPage) {
+      throw new Error('Load a page before exporting it.');
+    }
+
+    const pageToExport = kind === 'page' ? currentPage : undefined;
+    const schema = validateSchema(kind === 'page' ? pageToExport.schema : requestedSchema);
+    const recordStart = kind === 'page' ? pageToExport.startRecord : 0;
+    const expectedRows = kind === 'page' ? pageToExport.rows.length : datalog.header.recordCount;
+    exporting = true;
+    try {
+      const stem = path.basename(fileUri.fsPath, path.extname(fileUri.fsPath));
+      const defaultName = kind === 'page'
+        ? `${stem}-page-${recordStart + 1}-${recordStart + expectedRows}.xlsx`
+        : `${stem}.xlsx`;
+      const destination = await vscode.window.showSaveDialog({
+        defaultUri: vscode.Uri.file(path.join(path.dirname(fileUri.fsPath), defaultName)),
+        filters: { 'Excel Workbook': ['xlsx'] },
+        saveLabel: 'Export',
+      });
+
+      if (!destination) {
+        panel.webview.postMessage({ type: 'exportFinished', message: 'Export cancelled.' });
+        return;
+      }
+      if (destination.scheme !== 'file') {
+        throw new Error('Excel exports can only be saved to a local file.');
+      }
+
+      panel.webview.postMessage({ type: 'exportStarted' });
+      await vscode.window.withProgress({
+        location: vscode.ProgressLocation.Notification,
+        title: kind === 'page' ? 'Exporting page to Excel' : 'Exporting Datalog file to Excel',
+        cancellable: false,
+      }, async (progress) => {
+        async function* pages() {
+          if (kind === 'page') {
+            yield pageToExport;
+            return;
+          }
+
+          let startRecord = 0;
+          while (startRecord < datalog.header.recordCount) {
+            const page = await readPage(
+              datalog.handle,
+              datalog.fileSize,
+              datalog.header,
+              schema,
+              startRecord,
+              EXPORT_PAGE_SIZE,
+            );
+            if (page.rows.length === 0) {
+              throw new Error('The Datalog reader returned an empty page before reaching the end of the file.');
+            }
+            startRecord += page.rows.length;
+            progress.report({
+              increment: (page.rows.length / Math.max(expectedRows, 1)) * 100,
+              message: `${startRecord} / ${expectedRows} records`,
+            });
+            yield page;
+          }
+        }
+
+        await writeXlsx(destination.fsPath, schema, pages(), expectedRows);
+      });
+      panel.webview.postMessage({
+        type: 'exportFinished',
+        message: `Exported to ${path.basename(destination.fsPath)}.`,
+      });
+    } finally {
+      exporting = false;
+    }
+  }
 
   async function initialize() {
     if (initializing) {
@@ -142,6 +232,7 @@ function createPanel(context, fileUri) {
         if (!datalog) {
           throw new Error('The Datalog file is not ready yet.');
         }
+        currentPage = undefined;
         const validated = validateSchema(message.schema);
         const page = await readPage(
           datalog.handle,
@@ -151,10 +242,20 @@ function createPanel(context, fileUri) {
           message.startRecord,
           message.pageSize,
         );
+        currentPage = { ...page, schema: validated };
         panel.webview.postMessage({ type: 'page', schema: validated, ...page });
+      } else if (message.type === 'exportPage') {
+        await exportRecords('page');
+      } else if (message.type === 'exportFile') {
+        await exportRecords('file', message.schema);
       }
     } catch (error) {
-      reportError(panel, error, message.type === 'saveType' ? 'saveError' : 'error');
+      const messageType = message.type === 'saveType'
+        ? 'saveError'
+        : message.type.startsWith('export')
+          ? 'exportError'
+          : 'error';
+      reportError(panel, error, messageType);
     }
   });
 

@@ -42,5 +42,13 @@
   },
   "devDependencies": {
     "@vscode/vsce": "^3.9.2"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  },
+  "overrides": {
+    "glob": "^10.5.0",
+    "unzipper": "^0.12.5",
+    "uuid": "^11.1.1"
   }
 }

@@ -9,6 +9,7 @@ A community-built VS Code extension for viewing National Instruments LabVIEW Dat
 - Choose the number of records to inspect per page (50 by default, up to 10,000).
 - Read indexed record ranges instead of loading the entire file.
 - Save and reuse the type definition beside the Datalog file.
+- Export the current page or the entire Datalog file to an Excel workbook (`.xlsx`).
 
 Supported values are clusters, Booleans, UTF-8 strings (with Windows-1252 fallback for legacy strings), signed and unsigned 8/16/32/64-bit integers, SGL, DBL, EXT, enums, and one-dimensional arrays of these scalar types. I64/U64 values are shown as decimal strings to preserve precision. Enum labels are editable in the type editor.
 
@@ -24,4 +25,4 @@ Pages are capped at 8 MiB. A page may contain fewer records than requested if it
 4. Define the record cluster and select **Load page**.
 5. Use **Previous** and **Next** to browse the records.
 
-The type definition is saved beside the source file as `<filename>.dat.type.json`.
+The type definition is saved beside the source file as `<filename>.dat.type.json`. Array values are joined with commas in a single Excel cell.

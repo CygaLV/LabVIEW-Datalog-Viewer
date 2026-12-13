@@ -180,6 +180,18 @@ button.secondary {
   overflow-wrap: anywhere;
 }
 
+#export-actions {
+  margin-top: 12px;
+}
+
+#export-status {
+  overflow-wrap: anywhere;
+}
+
+#export-status.error {
+  color: var(--vscode-errorForeground);
+}
+
 #save-status.error {
   color: var(--vscode-errorForeground);
 }
