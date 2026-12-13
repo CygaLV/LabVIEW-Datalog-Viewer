@@ -12,7 +12,7 @@ A community-built VS Code extension for viewing National Instruments LabVIEW Dat
 
 Supported values are clusters, UTF-8 strings (with Windows-1252 fallback for legacy strings), signed and unsigned 8/16/32/64-bit integers, SGL, DBL, EXT, enums, and one-dimensional arrays of these scalar types. I64/U64 values are shown as decimal strings to preserve precision. Enum labels are editable in the type editor.
 
-EXT storage format must be selected per field: IEEE binary128, x87 80-bit, or x87 80-bit padded to 12/16 bytes. The provided Windows-generated EXT sample confirms 16-byte IEEE binary128 for that file. The x87 variants have synthetic unit tests but are not yet confirmed against a LabVIEW-generated file. Complex and fixed-point values are not supported yet.
+EXT values are supported as IEEE binary128 (16 bytes), as confirmed by the provided Windows-generated sample. Complex and fixed-point values are not supported yet.
 
 Pages are capped at 8 MiB. A page may contain fewer records than requested if it reaches this limit; a record larger than the limit is reported as an error rather than loaded into memory.
 

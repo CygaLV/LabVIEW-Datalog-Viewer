@@ -99,7 +99,7 @@ test('decodes all signed and unsigned integer widths plus SGL and DBL', () => {
   );
 });
 
-test('decodes binary128 and x87 EXT values to decimal text', () => {
+test('decodes IEEE binary128 EXT values to decimal text', () => {
   const binary128 = Buffer.alloc(32);
   binary128.writeUInt16BE(0x3fff, 0);
   binary128.writeUInt16BE(0xc000, 16);
@@ -107,8 +107,8 @@ test('decodes binary128 and x87 EXT values to decimal text', () => {
     name: 'Record',
     type: 'cluster',
     fields: [
-      { name: 'one', type: 'ext', format: 'binary128' },
-      { name: 'negativeTwo', type: 'ext', format: 'binary128' },
+      { name: 'one', type: 'ext' },
+      { name: 'negativeTwo', type: 'ext' },
     ],
   };
   assert.deepEqual(decodeRecord(binary128, binarySchema), {
@@ -116,28 +116,16 @@ test('decodes binary128 and x87 EXT values to decimal text', () => {
     negativeTwo: '-2e0',
   });
 
-  const x87 = Buffer.alloc(10);
-  x87.writeUInt16BE(0x3fff, 0);
-  x87.writeBigUInt64BE(0x8000000000000000n, 2);
-  assert.deepEqual(
-    decodeRecord(x87, {
+});
+
+test('rejects unsupported EXT formats in saved record types', () => {
+  assert.throws(
+    () => decodeRecord(Buffer.alloc(16), {
       name: 'Record',
       type: 'cluster',
       fields: [{ name: 'one', type: 'ext', format: 'x87-80' }],
     }),
-    { one: '1e0' },
-  );
-
-  const paddedX87 = Buffer.alloc(12);
-  paddedX87.writeUInt16BE(0x3fff, 0);
-  paddedX87.writeBigUInt64BE(0x8000000000000000n, 2);
-  assert.deepEqual(
-    decodeRecord(paddedX87, {
-      name: 'Record',
-      type: 'cluster',
-      fields: [{ name: 'one', type: 'ext', format: 'x87-96' }],
-    }),
-    { one: '1e0' },
+    /Only IEEE binary128 EXT values are supported/,
   );
 });
 

@@ -73,7 +73,7 @@ function createPanel(context, fileUri) {
         <button id="save-type" type="button">Save record type</button>
         <span id="save-status" role="status" aria-live="polite"></span>
       </div>
-      <p class="hint">Supported numeric types: I/U 8, 16, 32 and 64-bit, SGL, DBL, EXT and enums. EXT storage format is selected per field. Complex and fixed-point values are not supported yet.</p>
+      <p class="hint">Supported numeric types: I/U 8, 16, 32 and 64-bit, SGL, DBL, IEEE binary128 EXT and enums. Complex and fixed-point values are not supported yet.</p>
     </section>
     <section class="data-section">
       <div class="section-heading">

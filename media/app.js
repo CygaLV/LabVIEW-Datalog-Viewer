@@ -28,12 +28,6 @@ const typeLabels = {
   enum: 'Enum',
   array: 'Array',
 };
-const extFormats = [
-  ['binary128', 'IEEE binary128 (16 bytes)'],
-  ['x87-80', 'x87 extended (10 bytes)'],
-  ['x87-96', 'x87 extended padded to 12 bytes'],
-  ['x87-128', 'x87 extended padded to 16 bytes'],
-];
 const typeTree = document.getElementById('type-tree');
 const saveTypeButton = document.getElementById('save-type');
 const saveStatus = document.getElementById('save-status');
@@ -122,22 +116,6 @@ function addScalarConfiguration(container, node, isArrayElement = false) {
       node[labelsKey] = labels.value.split(/\r?\n/);
     });
     container.append(representation, labels);
-  } else if (type === 'ext') {
-    const formatKey = isArrayElement ? 'elementFormat' : 'format';
-    node[formatKey] ||= 'binary128';
-    const format = document.createElement('select');
-    format.setAttribute('aria-label', 'EXT storage format');
-    for (const [value, label] of extFormats) {
-      const option = document.createElement('option');
-      option.value = value;
-      option.textContent = label;
-      option.selected = value === node[formatKey];
-      format.append(option);
-    }
-    format.addEventListener('change', () => {
-      node[formatKey] = format.value;
-    });
-    container.append(format);
   }
 }
 
@@ -175,8 +153,6 @@ function createFieldList(fields, depth) {
       } else if (field.type === 'enum') {
         field.representation = 'u16';
         field.labels = [];
-      } else if (field.type === 'ext') {
-        field.format = 'binary128';
       }
       renderTypeTree();
     });
@@ -202,8 +178,6 @@ function createFieldList(fields, depth) {
         if (field.elementType === 'enum') {
           field.elementRepresentation = 'u16';
           field.elementLabels = [];
-        } else if (field.elementType === 'ext') {
-          field.elementFormat = 'binary128';
         }
         renderTypeTree();
       });

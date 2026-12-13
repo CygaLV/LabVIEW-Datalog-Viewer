@@ -13,12 +13,6 @@ const SCALAR_TYPES = new Set([...INTEGER_TYPES, ...FLOAT_TYPES, 'string', 'enum'
 const SUPPORTED_TYPES = new Set(['cluster', 'array', ...SCALAR_TYPES]);
 const UTF8_DECODER = new TextDecoder('utf-8', { fatal: true });
 const WINDOWS_1252_DECODER = new TextDecoder('windows-1252');
-const EXT_FORMATS = new Map([
-  ['binary128', 16],
-  ['x87-80', 10],
-  ['x87-96', 12],
-  ['x87-128', 16],
-]);
 
 function decodeLabVIEWString(bytes) {
   try {
@@ -83,8 +77,8 @@ function validateSchema(schema) {
       }
     } else if (type === 'ext') {
       const format = isArrayElement ? node.elementFormat : node.format;
-      if (!EXT_FORMATS.has(format)) {
-        throw new Error('EXT must specify a supported storage format.');
+      if (format !== undefined && format !== 'binary128') {
+        throw new Error('Only IEEE binary128 EXT values are supported.');
       }
     }
   }
@@ -224,53 +218,25 @@ function decodeRecord(buffer, schema) {
     return `${negative ? '-' : ''}${mantissa}e${decimalExponent}`;
   }
 
-  function readExtended(format) {
-    const byteLength = EXT_FORMATS.get(format);
-    requireBytes(byteLength, `${format} EXT value`);
+  function readExtended() {
+    requireBytes(16, 'IEEE binary128 EXT value');
+    const high = view.readBigUInt64BE(cursor);
+    const low = view.readBigUInt64BE(cursor + 8);
+    cursor += 16;
 
-    if (format === 'binary128') {
-      const high = view.readBigUInt64BE(cursor);
-      const low = view.readBigUInt64BE(cursor + 8);
-      cursor += 16;
-
-      const negative = (high >> 63n) !== 0n;
-      const exponent = Number((high >> 48n) & 0x7fffn);
-      const fraction = ((high & 0x0000ffffffffffffn) << 64n) | low;
-      if (exponent === 0x7fff) {
-        return fraction === 0n ? (negative ? '-Infinity' : 'Infinity') : 'NaN';
-      }
-      if (exponent === 0 && fraction === 0n) {
-        return negative ? '-0' : '0';
-      }
-
-      const significand = exponent === 0 ? fraction : (1n << 112n) | fraction;
-      const binaryExponent = (exponent === 0 ? 1 : exponent) - 16383 - 112;
-      return formatBinaryFloat(significand, binaryExponent, negative, 36);
-    }
-
-    const signAndExponent = view.readUInt16BE(cursor);
-    const negative = (signAndExponent & 0x8000) !== 0;
-    const exponent = signAndExponent & 0x7fff;
-    const significand = view.readBigUInt64BE(cursor + 2);
-    const start = cursor;
-    cursor += byteLength;
-    if (format !== 'x87-80') {
-      for (let index = start + 10; index < cursor; index += 1) {
-        if (view[index] !== 0) {
-          throw new Error(`The padding bytes in ${format} EXT are not zero.`);
-        }
-      }
-    }
+    const negative = (high >> 63n) !== 0n;
+    const exponent = Number((high >> 48n) & 0x7fffn);
+    const fraction = ((high & 0x0000ffffffffffffn) << 64n) | low;
     if (exponent === 0x7fff) {
-      return significand === (1n << 63n)
-        ? (negative ? '-Infinity' : 'Infinity')
-        : 'NaN';
+      return fraction === 0n ? (negative ? '-Infinity' : 'Infinity') : 'NaN';
     }
-    if (exponent !== 0 && (significand & (1n << 63n)) === 0n) {
-      throw new Error('The x87 EXT value has a non-canonical significand.');
+    if (exponent === 0 && fraction === 0n) {
+      return negative ? '-0' : '0';
     }
-    const binaryExponent = (exponent === 0 ? 1 : exponent) - 16383 - 63;
-    return formatBinaryFloat(significand, binaryExponent, negative, 21);
+
+    const significand = exponent === 0 ? fraction : (1n << 112n) | fraction;
+    const binaryExponent = (exponent === 0 ? 1 : exponent) - 16383 - 112;
+    return formatBinaryFloat(significand, binaryExponent, negative, 36);
   }
 
   function readScalar(type, node, isArrayElement = false) {
@@ -293,7 +259,7 @@ function decodeRecord(buffer, schema) {
       return value;
     }
     if (type === 'ext') {
-      return readExtended(isArrayElement ? node.elementFormat : node.format);
+      return readExtended();
     }
     if (type === 'enum') {
       const representation = isArrayElement ? node.elementRepresentation : node.representation;
