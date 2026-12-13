@@ -10,7 +10,7 @@ A community-built VS Code extension for viewing National Instruments LabVIEW Dat
 - Read indexed record ranges instead of loading the entire file.
 - Save and reuse the type definition beside the Datalog file.
 
-Supported values are clusters, UTF-8 strings (with Windows-1252 fallback for legacy strings), signed and unsigned 8/16/32/64-bit integers, SGL, DBL, EXT, enums, and one-dimensional arrays of these scalar types. I64/U64 values are shown as decimal strings to preserve precision. Enum labels are editable in the type editor.
+Supported values are clusters, Booleans, UTF-8 strings (with Windows-1252 fallback for legacy strings), signed and unsigned 8/16/32/64-bit integers, SGL, DBL, EXT, enums, and one-dimensional arrays of these scalar types. I64/U64 values are shown as decimal strings to preserve precision. Enum labels are editable in the type editor.
 
 EXT values are supported as IEEE binary128 (16 bytes), as confirmed by the provided Windows-generated sample. Complex and fixed-point values are not supported yet.
 

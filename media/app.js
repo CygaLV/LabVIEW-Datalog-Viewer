@@ -2,6 +2,7 @@ const vscode = acquireVsCodeApi();
 const integerTypes = ['i8', 'u8', 'i16', 'u16', 'i32', 'u32', 'i64', 'u64'];
 const supportedTypes = [
   'cluster',
+  'boolean',
   'string',
   ...integerTypes,
   'sng',
@@ -10,9 +11,10 @@ const supportedTypes = [
   'enum',
   'array',
 ];
-const arrayElementTypes = ['string', ...integerTypes, 'sng', 'dbl', 'ext', 'enum'];
+const arrayElementTypes = ['boolean', 'string', ...integerTypes, 'sng', 'dbl', 'ext', 'enum'];
 const typeLabels = {
   cluster: 'Cluster',
+  boolean: 'Boolean',
   string: 'String',
   i8: 'I8',
   u8: 'U8',

@@ -56,6 +56,48 @@ test('decodes cluster strings and arrays of DBL values', () => {
   assert.deepEqual(decoded, { id: 'sample', values: [1.25, -2.5] });
 });
 
+test('decodes Booleans inside clusters and arrays', () => {
+  const record = Buffer.from([
+    ...makeString('sample'),
+    1,
+    0x3f, 0xf8, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 3, 0, 1, 0,
+  ]);
+  const schema = {
+    name: 'Record',
+    type: 'cluster',
+    fields: [
+      { name: 'id', type: 'string' },
+      {
+        name: 'details',
+        type: 'cluster',
+        fields: [
+          { name: 'enabled', type: 'boolean' },
+          { name: 'value', type: 'dbl' },
+        ],
+      },
+      { name: 'flags', type: 'array', elementType: 'boolean' },
+    ],
+  };
+
+  assert.deepEqual(decodeRecord(record, schema), {
+    id: 'sample',
+    details: { enabled: true, value: 1.5 },
+    flags: [false, true, false],
+  });
+});
+
+test('rejects invalid Boolean byte values', () => {
+  assert.throws(
+    () => decodeRecord(Buffer.from([2]), {
+      name: 'Record',
+      type: 'cluster',
+      fields: [{ name: 'enabled', type: 'boolean' }],
+    }),
+    /Invalid Boolean value: 2/,
+  );
+});
+
 test('decodes all signed and unsigned integer widths plus SGL and DBL', () => {
   const fields = [
     ['i8', 'i8'],

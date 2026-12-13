@@ -9,7 +9,7 @@ const MAX_ARRAY_LENGTH = 1_000_000;
 const MAX_SCHEMA_DEPTH = 16;
 const INTEGER_TYPES = new Set(['i8', 'u8', 'i16', 'u16', 'i32', 'u32', 'i64', 'u64']);
 const FLOAT_TYPES = new Set(['sng', 'dbl', 'ext']);
-const SCALAR_TYPES = new Set([...INTEGER_TYPES, ...FLOAT_TYPES, 'string', 'enum']);
+const SCALAR_TYPES = new Set([...INTEGER_TYPES, ...FLOAT_TYPES, 'boolean', 'string', 'enum']);
 const SUPPORTED_TYPES = new Set(['cluster', 'array', ...SCALAR_TYPES]);
 const UTF8_DECODER = new TextDecoder('utf-8', { fatal: true });
 const WINDOWS_1252_DECODER = new TextDecoder('windows-1252');
@@ -163,6 +163,16 @@ function decodeRecord(buffer, schema) {
     return typeof value === 'bigint' ? value.toString() : value;
   }
 
+  function readBoolean() {
+    requireBytes(1, 'Boolean value');
+    const value = view.readUInt8(cursor);
+    cursor += 1;
+    if (value > 1) {
+      throw new Error(`Invalid Boolean value: ${value}.`);
+    }
+    return value === 1;
+  }
+
   function formatBinaryFloat(significand, binaryExponent, negative, precision) {
     if (significand === 0n) {
       return negative ? '-0' : '0';
@@ -240,6 +250,9 @@ function decodeRecord(buffer, schema) {
   }
 
   function readScalar(type, node, isArrayElement = false) {
+    if (type === 'boolean') {
+      return readBoolean();
+    }
     if (type === 'string') {
       return readString();
     }
