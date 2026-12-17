@@ -33,10 +33,10 @@ function reportError(panel, error, messageType = 'error') {
   panel.webview.postMessage({ type: messageType, message });
 }
 
-function createPanel(context, fileUri) {
+function createPanel(context) {
   const panel = vscode.window.createWebviewPanel(
     'datalogReader.viewer',
-    `Datalog: ${path.basename(fileUri.fsPath)}`,
+    'LabVIEW Datalog Viewer',
     vscode.ViewColumn.One,
     {
       enableScripts: true,
@@ -63,10 +63,11 @@ function createPanel(context, fileUri) {
 <body>
   <header>
     <h1>LabVIEW Datalog Viewer</h1>
-    <p id="file-name"></p>
+    <p id="file-name">No Datalog file loaded.</p>
+    <button id="load-file" type="button">Load datalog file</button>
   </header>
   <main>
-    <section class="type-section">
+    <section id="type-section" class="type-section" hidden>
       <div class="section-heading">
         <div>
           <h2>Record type</h2>
@@ -80,7 +81,7 @@ function createPanel(context, fileUri) {
       </div>
       <p class="hint">Supported types: Boolean, strings, I/U 8, 16, 32 and 64-bit, SGL, DBL, IEEE binary128 EXT and enums. Complex and fixed-point values are not supported yet.</p>
     </section>
-    <section class="data-section">
+    <section id="data-section" class="data-section" hidden>
       <div class="section-heading">
         <div>
           <h2>Records</h2>
@@ -108,15 +109,20 @@ function createPanel(context, fileUri) {
 </body>
 </html>`;
 
+  let fileUri;
   let datalog;
   let currentPage;
+  const activePageReads = new Set();
   let disposed = false;
-  let initializing = false;
+  let loadingFile = false;
   let exporting = false;
 
   async function exportRecords(kind, requestedSchema) {
     if (!datalog) {
       throw new Error('The Datalog file is not ready yet.');
+    }
+    if (loadingFile) {
+      throw new Error('Wait for the Datalog file to finish loading.');
     }
     if (exporting) {
       throw new Error('An export is already in progress.');
@@ -194,34 +200,81 @@ function createPanel(context, fileUri) {
     }
   }
 
-  async function initialize() {
-    if (initializing) {
+  async function chooseAndLoadDatalog() {
+    if (loadingFile) {
       return;
     }
-    initializing = true;
-    datalog = await openDatalog(fileUri.fsPath);
-    if (disposed) {
-      await datalog.handle.close();
-      datalog = undefined;
-      return;
+    if (exporting) {
+      throw new Error('Wait for the current Excel export to finish before loading another file.');
     }
-    const loadedType = await loadSchema(fileUri.fsPath, datalog.suggestedSchema);
-    panel.webview.postMessage({
-      type: 'init',
-      fileName: path.basename(fileUri.fsPath),
-      recordCount: datalog.header.recordCount,
-      schema: loadedType.schema,
-      schemaSource: loadedType.source,
-      typeWarning: loadedType.source === 'manual' ? datalog.typeWarning : undefined,
-      typeFile: path.basename(sidecarPath(fileUri.fsPath)),
-    });
+    loadingFile = true;
+    panel.webview.postMessage({ type: 'fileLoading' });
+    let candidate;
+    try {
+      const [selectedFile] = await vscode.window.showOpenDialog({
+        canSelectFiles: true,
+        canSelectFolders: false,
+        canSelectMany: false,
+        openLabel: 'Load Datalog',
+        filters: { 'LabVIEW Datalog': ['dat'] },
+      }) || [];
+
+      if (!selectedFile) {
+        return;
+      }
+      if (selectedFile.scheme !== 'file') {
+        throw new Error('LabVIEW Datalog Viewer currently supports local files only.');
+      }
+
+      candidate = await openDatalog(selectedFile.fsPath);
+      const loadedType = await loadSchema(selectedFile.fsPath, candidate.suggestedSchema);
+      if (disposed) {
+        await candidate.handle.close();
+        candidate = undefined;
+        return;
+      }
+
+      await Promise.allSettled(activePageReads);
+      const previousDatalog = datalog;
+      datalog = candidate;
+      candidate = undefined;
+      fileUri = selectedFile;
+      currentPage = undefined;
+      panel.title = `Datalog: ${path.basename(fileUri.fsPath)}`;
+      panel.webview.postMessage({
+        type: 'init',
+        fileName: path.basename(fileUri.fsPath),
+        recordCount: datalog.header.recordCount,
+        schema: loadedType.schema,
+        schemaSource: loadedType.source,
+        typeWarning: loadedType.source === 'manual' ? datalog.typeWarning : undefined,
+        typeFile: path.basename(sidecarPath(fileUri.fsPath)),
+      });
+      if (previousDatalog) {
+        previousDatalog.handle.close().catch((error) => output.appendLine(error.message));
+      }
+    } finally {
+      try {
+        if (candidate) {
+          await candidate.handle.close();
+        }
+      } finally {
+        loadingFile = false;
+        if (!disposed) {
+          panel.webview.postMessage({ type: 'fileLoadFinished' });
+        }
+      }
+    }
   }
 
   panel.webview.onDidReceiveMessage(async (message) => {
     try {
-      if (message.type === 'ready') {
-        await initialize();
+      if (message.type === 'loadDatalog') {
+        await chooseAndLoadDatalog();
       } else if (message.type === 'saveType') {
+        if (!fileUri) {
+          throw new Error('Load a Datalog file before saving its record type.');
+        }
         const validated = validateSchema(message.schema);
         await fs.writeFile(
           sidecarPath(fileUri.fsPath),
@@ -233,21 +286,31 @@ function createPanel(context, fileUri) {
           typeFile: path.basename(sidecarPath(fileUri.fsPath)),
         });
       } else if (message.type === 'loadPage') {
-        if (!datalog) {
+        if (!datalog || loadingFile) {
           throw new Error('The Datalog file is not ready yet.');
         }
         currentPage = undefined;
+        const pageDatalog = datalog;
         const validated = validateSchema(message.schema);
-        const page = await readPage(
-          datalog.handle,
-          datalog.fileSize,
-          datalog.header,
+        const pageRead = readPage(
+          pageDatalog.handle,
+          pageDatalog.fileSize,
+          pageDatalog.header,
           validated,
           message.startRecord,
           message.pageSize,
         );
-        currentPage = { ...page, schema: validated };
-        panel.webview.postMessage({ type: 'page', schema: validated, ...page });
+        activePageReads.add(pageRead);
+        try {
+          const page = await pageRead;
+          if (datalog !== pageDatalog) {
+            return;
+          }
+          currentPage = { ...page, schema: validated };
+          panel.webview.postMessage({ type: 'page', schema: validated, ...page });
+        } finally {
+          activePageReads.delete(pageRead);
+        }
       } else if (message.type === 'exportPage') {
         await exportRecords('page');
       } else if (message.type === 'exportFile') {
@@ -258,6 +321,8 @@ function createPanel(context, fileUri) {
         ? 'saveError'
         : message.type.startsWith('export')
           ? 'exportError'
+          : message.type === 'loadDatalog'
+            ? 'loadFileError'
           : 'error';
       reportError(panel, error, messageType);
     }
@@ -274,22 +339,7 @@ function createPanel(context, fileUri) {
 }
 
 async function openDatalogCommand(context) {
-  const [fileUri] = await vscode.window.showOpenDialog({
-    canSelectFiles: true,
-    canSelectFolders: false,
-    canSelectMany: false,
-    openLabel: 'Open Datalog',
-    filters: { 'LabVIEW Datalog': ['dat'] },
-  }) || [];
-
-  if (!fileUri) {
-    return;
-  }
-  if (fileUri.scheme !== 'file') {
-    vscode.window.showErrorMessage('LabVIEW Datalog Viewer currently supports local files only.');
-    return;
-  }
-  createPanel(context, fileUri);
+  createPanel(context);
 }
 
 function activate(context) {

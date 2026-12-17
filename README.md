@@ -23,8 +23,10 @@ Pages are capped at 8 MiB. A page may contain fewer records than requested if it
 
 1. Install **LabVIEW Datalog Viewer** from the VS Code Marketplace.
 2. Open the Command Palette (`Ctrl+Shift+P` on Windows/Linux or `Cmd+Shift+P` on macOS).
-3. Run **LabVIEW Datalog Viewer: Open Datalog File** and select a local `.dat` file.
-4. The file opens in a viewer tab. Its name and the number of records are shown above the record type editor.
+3. Run **LabVIEW Datalog Viewer: Open Datalog File** to open the viewer.
+4. Select **Load datalog file** in the viewer and choose a local `.dat` file. Its name and the number of records are shown above the record type editor.
+
+To switch files, select **Load datalog file** again and choose another file. The viewer replaces the current file and loads the new file's saved type definition or metadata suggestion. Cancelling the file picker leaves the current file open.
 
 The extension reads the type descriptor embedded in the file, when it can, and uses it to suggest field names and structure. Review the suggestion before loading data. If a type definition has already been saved for this file, that saved definition is used instead. If the metadata is missing or unsupported, define the record type manually.
 

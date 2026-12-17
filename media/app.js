@@ -34,6 +34,9 @@ const typeTree = document.getElementById('type-tree');
 const saveTypeButton = document.getElementById('save-type');
 const saveStatus = document.getElementById('save-status');
 const fileName = document.getElementById('file-name');
+const loadFileButton = document.getElementById('load-file');
+const typeSection = document.getElementById('type-section');
+const dataSection = document.getElementById('data-section');
 const pageStatus = document.getElementById('page-status');
 const tableContainer = document.getElementById('table-container');
 const message = document.getElementById('message');
@@ -48,6 +51,8 @@ const exportStatus = document.getElementById('export-status');
 let schema = { name: 'Record', type: 'cluster', fields: [] };
 let pageHistory = [];
 let initialized = false;
+let recordCount = 0;
+let loadingFile = false;
 let displayedPage = false;
 let exporting = false;
 let messageTimeout;
@@ -232,8 +237,11 @@ function renderTypeTree() {
 }
 
 function updateExportButtons() {
-  exportPageButton.disabled = !displayedPage || exporting;
-  exportFileButton.disabled = !initialized || schema.fields.length === 0 || exporting;
+  loadFileButton.disabled = loadingFile || exporting;
+  saveTypeButton.disabled = !initialized || loadingFile;
+  loadPageButton.disabled = !initialized || recordCount === 0 || loadingFile;
+  exportPageButton.disabled = !displayedPage || exporting || loadingFile;
+  exportFileButton.disabled = !initialized || schema.fields.length === 0 || exporting || loadingFile;
 }
 
 function flattenColumns(fields, prefix = [], parentName = '') {
@@ -325,6 +333,10 @@ loadPageButton.addEventListener('click', () => {
   requestPage(0);
 });
 
+loadFileButton.addEventListener('click', () => {
+  vscode.postMessage({ type: 'loadDatalog' });
+});
+
 previousButton.addEventListener('click', () => {
   const previous = pageHistory.pop();
   if (previous !== undefined) {
@@ -375,10 +387,39 @@ saveTypeButton.addEventListener('click', () => {
 
 window.addEventListener('message', (event) => {
   const data = event.data;
+  if (data.type === 'fileLoading') {
+    loadingFile = true;
+    loadFileButton.disabled = true;
+    typeSection.inert = true;
+    dataSection.inert = true;
+    updateExportButtons();
+    return;
+  }
+  if (data.type === 'fileLoadFinished') {
+    loadingFile = false;
+    loadFileButton.disabled = false;
+    typeSection.inert = false;
+    dataSection.inert = false;
+    updateExportButtons();
+    return;
+  }
   if (data.type === 'init') {
     initialized = true;
+    recordCount = data.recordCount;
+    typeSection.hidden = false;
+    dataSection.hidden = false;
     fileName.textContent = `${data.fileName} · ${data.recordCount} records · type: ${data.typeFile}`;
     schema = data.schema;
+    displayedPage = false;
+    pageHistory = [];
+    tableContainer.replaceChildren();
+    pageStatus.removeAttribute('data-start-record');
+    pageStatus.removeAttribute('data-page-size');
+    pageStatus.removeAttribute('title');
+    showMessage('');
+    showSaveStatus('');
+    exportStatus.textContent = '';
+    exportStatus.className = '';
     renderTypeTree();
     if (data.schemaSource === 'metadata') {
       pageStatus.textContent = 'Record type suggested from file metadata. Review or edit it, then load a page.';
@@ -390,7 +431,9 @@ window.addEventListener('message', (event) => {
     } else {
       pageStatus.textContent = `${data.recordCount} records available. Define the record type, then load a page.`;
     }
-    loadPageButton.disabled = data.recordCount === 0;
+    previousButton.disabled = true;
+    nextButton.disabled = true;
+    updateExportButtons();
     return;
   }
   if (data.type === 'page') {
@@ -432,6 +475,10 @@ window.addEventListener('message', (event) => {
     exportStatus.textContent = data.message;
     exportStatus.className = 'error';
     updateExportButtons();
+    return;
+  }
+  if (data.type === 'loadFileError') {
+    showMessage(data.message, true);
     return;
   }
   if (data.type === 'error') {
