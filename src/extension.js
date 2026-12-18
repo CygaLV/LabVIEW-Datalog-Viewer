@@ -3,6 +3,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const vscode = require('vscode');
 const { openDatalog, readPage, validateSchema } = require('./datalog');
+const { writeCsv } = require('./csvExport');
 const { writeXlsx } = require('./xlsxExport');
 
 let output;
@@ -105,6 +106,40 @@ function createPanel(context) {
     </section>
   </main>
   <div id="message" role="status" aria-live="polite"></div>
+  <dialog id="export-layout-dialog" class="export-dialog" aria-labelledby="export-layout-title">
+    <h2 id="export-layout-title">Choose export format</h2>
+    <p>Flat (CSV) writes raw values without quotes or escaping. Make sure the delimiter and line breaks do not occur inside field names or values; arrays use commas between elements.</p>
+    <div class="export-layout-actions">
+      <button id="cancel-export-layout" class="secondary" type="button">Cancel</button>
+      <div>
+        <button id="export-csv" type="button">Flat (CSV)</button>
+        <button id="export-flat-xlsx" type="button">Flat (XLSX)</button>
+        <button id="export-structured-xlsx" type="button">Structured (XLSX)</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="csv-delimiter-dialog" class="export-dialog" aria-labelledby="csv-delimiter-title">
+    <h2 id="csv-delimiter-title">Choose CSV delimiter</h2>
+    <p>Values are not quoted or escaped. If a field name or value contains this delimiter or a line break, the CSV columns or rows may not line up correctly.</p>
+    <label class="delimiter-control" for="csv-delimiter">
+      Delimiter
+      <select id="csv-delimiter">
+        <option value="tab">Tabulation</option>
+        <option value=",">Comma (,)</option>
+        <option value=";">Semicolon (;)</option>
+        <option value="other">Other</option>
+      </select>
+    </label>
+    <label class="delimiter-control" id="custom-delimiter-control" for="custom-delimiter" hidden>
+      Custom character
+      <input id="custom-delimiter" type="text" maxlength="2" autocomplete="off" disabled>
+    </label>
+    <p class="hint">Arrays are written as comma-separated values inside one field. Avoid comma as the delimiter if the file contains arrays. A custom delimiter must be one character other than a quote or line break.</p>
+    <div class="export-layout-actions">
+      <button id="cancel-csv-delimiter" class="secondary" type="button">Cancel</button>
+      <button id="confirm-csv-delimiter" type="button">Export CSV</button>
+    </div>
+  </dialog>
   <script nonce="${nonce}" src="${scriptUri}"></script>
 </body>
 </html>`;
@@ -117,7 +152,7 @@ function createPanel(context) {
   let loadingFile = false;
   let exporting = false;
 
-  async function exportRecords(kind, requestedSchema) {
+  async function exportRecords(kind, requestedSchema, format, delimiter) {
     if (!datalog) {
       throw new Error('The Datalog file is not ready yet.');
     }
@@ -130,6 +165,9 @@ function createPanel(context) {
     if (kind === 'page' && !currentPage) {
       throw new Error('Load a page before exporting it.');
     }
+    if (!['csv', 'flat-xlsx', 'structured-xlsx'].includes(format)) {
+      throw new Error(`Unsupported export format: ${String(format)}.`);
+    }
 
     const pageToExport = kind === 'page' ? currentPage : undefined;
     const schema = validateSchema(kind === 'page' ? pageToExport.schema : requestedSchema);
@@ -138,12 +176,13 @@ function createPanel(context) {
     exporting = true;
     try {
       const stem = path.basename(fileUri.fsPath, path.extname(fileUri.fsPath));
+      const extension = format === 'csv' ? 'csv' : 'xlsx';
       const defaultName = kind === 'page'
-        ? `${stem}-page-${recordStart + 1}-${recordStart + expectedRows}.xlsx`
-        : `${stem}.xlsx`;
+        ? `${stem}-page-${recordStart + 1}-${recordStart + expectedRows}.${extension}`
+        : `${stem}.${extension}`;
       const destination = await vscode.window.showSaveDialog({
         defaultUri: vscode.Uri.file(path.join(path.dirname(fileUri.fsPath), defaultName)),
-        filters: { 'Excel Workbook': ['xlsx'] },
+        filters: format === 'csv' ? { 'CSV File': ['csv'] } : { 'Excel Workbook': ['xlsx'] },
         saveLabel: 'Export',
       });
 
@@ -158,7 +197,9 @@ function createPanel(context) {
       panel.webview.postMessage({ type: 'exportStarted' });
       await vscode.window.withProgress({
         location: vscode.ProgressLocation.Notification,
-        title: kind === 'page' ? 'Exporting page to Excel' : 'Exporting Datalog file to Excel',
+        title: kind === 'page'
+          ? `Exporting page to ${extension.toUpperCase()}`
+          : `Exporting Datalog file to ${extension.toUpperCase()}`,
         cancellable: false,
       }, async (progress) => {
         async function* pages() {
@@ -189,7 +230,12 @@ function createPanel(context) {
           }
         }
 
-        await writeXlsx(destination.fsPath, schema, pages(), expectedRows);
+        if (format === 'csv') {
+          await writeCsv(destination.fsPath, schema, pages(), expectedRows, delimiter);
+        } else {
+          const layout = format === 'structured-xlsx' ? 'structured' : 'flat';
+          await writeXlsx(destination.fsPath, schema, pages(), expectedRows, layout);
+        }
       });
       panel.webview.postMessage({
         type: 'exportFinished',
@@ -312,9 +358,9 @@ function createPanel(context) {
           activePageReads.delete(pageRead);
         }
       } else if (message.type === 'exportPage') {
-        await exportRecords('page');
+        await exportRecords('page', undefined, message.format, message.delimiter);
       } else if (message.type === 'exportFile') {
-        await exportRecords('file', message.schema);
+        await exportRecords('file', message.schema, message.format, message.delimiter);
       }
     } catch (error) {
       const messageType = message.type === 'saveType'

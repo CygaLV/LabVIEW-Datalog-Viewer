@@ -196,6 +196,67 @@ button.secondary {
   color: var(--vscode-errorForeground);
 }
 
+.export-dialog {
+  width: min(440px, calc(100vw - 64px));
+  color: var(--vscode-foreground);
+  background: var(--vscode-editor-background);
+  border: 1px solid var(--vscode-panel-border);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px #0006;
+}
+
+.export-dialog::backdrop {
+  background: #0008;
+}
+
+.export-dialog h2 {
+  margin-bottom: 10px;
+}
+
+.export-dialog p {
+  color: var(--vscode-descriptionForeground);
+  line-height: 1.5;
+}
+
+.export-dialog .hint {
+  margin-bottom: 0;
+}
+
+.export-dialog label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.export-dialog [hidden] {
+  display: none;
+}
+
+.export-dialog select,
+.export-dialog input {
+  min-width: 100px;
+}
+
+.export-dialog input {
+  flex: 1;
+}
+
+.export-layout-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.export-layout-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 #save-status.error {
   color: var(--vscode-errorForeground);
 }

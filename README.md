@@ -57,8 +57,14 @@ Pages are capped at 8 MiB, so a page may contain fewer records than requested. A
 
 Load a page before using **Export page**. This exports only the currently displayed page, using the type definition with which that page was loaded.
 
-Select **Export file** to export all records using the current type definition. The extension reads the file in batches and shows progress. For either option, choose a local destination in the save dialog; the result is an `.xlsx` workbook with a `Records` worksheet.
+Both export actions offer three formats: **Flat (CSV)**, **Flat (XLSX)**, and **Structured (XLSX)**. **Flat (XLSX)** keeps a single header row with dotted cluster paths. **Structured (XLSX)** shows cluster names as a multi-level header. In the structured layout, cluster headings span and merge across their descendant columns; leaf field headings are merged vertically where possible. Empty clusters are omitted.
 
-Nested cluster fields are flattened into columns with dot-separated names (for example, `Settings.Enabled`). Each array is written into a single cell with its values separated by commas. Enum cells include the label and raw numeric value when a label is available. The record number is included in the first column.
+When **Flat (CSV)** is selected, choose a delimiter: tabulation, comma, semicolon, or a custom single character. CSV fields are written raw, without quotes or escaping. Ensure the chosen delimiter and line breaks do not occur inside field names or values, or columns and records may no longer line up. Array elements are joined with commas inside a field; if the data contains arrays, avoid using comma as the CSV delimiter.
+
+Select **Export file** to export all records using the current type definition, or **Export page** to export only the currently displayed page.
+
+The extension reads the file in batches and shows progress. Choose a local destination in the save dialog. XLSX exports contain a `Records` worksheet; CSV exports contain the selected flat data as delimited text.
+
+In flat layouts, nested cluster fields use dot-separated column names (for example, `Settings.Enabled`). In all formats, each array is written with its values separated by commas, and enum values include the label and raw numeric value when a label is available. The record number is included in the first column.
 
 Complex and fixed-point values, multidimensional arrays, and non-local files are not currently supported.

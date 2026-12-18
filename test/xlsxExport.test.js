@@ -59,6 +59,80 @@ test('writes flattened records and comma-joined arrays to an Excel workbook', as
   ]);
 });
 
+test('writes recursive cluster headers with horizontal and vertical merged cells', async (t) => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'labview-datalog-viewer-'));
+  const filePath = path.join(directory, 'structured.xlsx');
+  t.after(() => fs.rm(directory, { recursive: true, force: true }));
+
+  const schema = {
+    name: 'Record',
+    type: 'cluster',
+    fields: [
+      { name: 'id', type: 'string' },
+      {
+        name: 'Settings',
+        type: 'cluster',
+        fields: [
+          { name: 'Enabled', type: 'boolean' },
+          {
+            name: 'Range',
+            type: 'cluster',
+            fields: [
+              { name: 'Min', type: 'dbl' },
+              { name: 'Max', type: 'dbl' },
+            ],
+          },
+        ],
+      },
+      { name: 'Unused', type: 'cluster', fields: [] },
+      { name: 'Result', type: 'u16' },
+    ],
+  };
+  const pages = [{
+    startRecord: 0,
+    rows: [{
+      id: 'sample',
+      Settings: {
+        Enabled: true,
+        Range: { Min: 1.5, Max: 9.5 },
+      },
+      Result: 42,
+    }],
+  }];
+
+  await writeXlsx(filePath, schema, pages, 1, 'structured');
+
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.readFile(filePath);
+  const worksheet = workbook.getWorksheet('Records');
+  assert.deepEqual([
+    worksheet.getCell('A1').value,
+    worksheet.getCell('B1').value,
+    worksheet.getCell('C1').value,
+    worksheet.getCell('D2').value,
+    worksheet.getCell('C2').value,
+    worksheet.getCell('D3').value,
+    worksheet.getCell('E3').value,
+    worksheet.getCell('F1').value,
+  ], ['#', 'id', 'Settings', 'Range', 'Enabled', 'Min', 'Max', 'Result']);
+  assert.deepEqual([...worksheet.model.merges].sort(), [
+    'A1:A3',
+    'B1:B3',
+    'C1:E1',
+    'C2:C3',
+    'D2:E2',
+    'F1:F3',
+  ]);
+  assert.deepEqual(worksheet.getRow(4).values.slice(1), [
+    1,
+    'sample',
+    true,
+    1.5,
+    9.5,
+    42,
+  ]);
+});
+
 test('does not leave an output file when an Excel cell is too long', async (t) => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'labview-datalog-viewer-'));
   const filePath = path.join(directory, 'invalid.xlsx');

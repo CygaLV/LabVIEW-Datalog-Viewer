@@ -47,6 +47,17 @@ const nextButton = document.getElementById('next-page');
 const exportPageButton = document.getElementById('export-page');
 const exportFileButton = document.getElementById('export-file');
 const exportStatus = document.getElementById('export-status');
+const exportLayoutDialog = document.getElementById('export-layout-dialog');
+const cancelExportLayoutButton = document.getElementById('cancel-export-layout');
+const exportCsvButton = document.getElementById('export-csv');
+const exportFlatXlsxButton = document.getElementById('export-flat-xlsx');
+const exportStructuredXlsxButton = document.getElementById('export-structured-xlsx');
+const csvDelimiterDialog = document.getElementById('csv-delimiter-dialog');
+const csvDelimiterSelect = document.getElementById('csv-delimiter');
+const customDelimiterControl = document.getElementById('custom-delimiter-control');
+const customDelimiterInput = document.getElementById('custom-delimiter');
+const cancelCsvDelimiterButton = document.getElementById('cancel-csv-delimiter');
+const confirmCsvDelimiterButton = document.getElementById('confirm-csv-delimiter');
 
 let schema = { name: 'Record', type: 'cluster', fields: [] };
 let pageHistory = [];
@@ -55,6 +66,8 @@ let recordCount = 0;
 let loadingFile = false;
 let displayedPage = false;
 let exporting = false;
+let pendingExportKind;
+let pendingExportFormat;
 let messageTimeout;
 let saveStatusTimeout;
 
@@ -365,19 +378,110 @@ function requestPage(startRecord) {
 }
 
 exportPageButton.addEventListener('click', () => {
-  exporting = true;
-  exportStatus.textContent = 'Preparing page export…';
-  exportStatus.className = '';
-  updateExportButtons();
-  vscode.postMessage({ type: 'exportPage' });
+  chooseExportLayout('page');
 });
 
 exportFileButton.addEventListener('click', () => {
+  chooseExportLayout('file');
+});
+
+function chooseExportLayout(kind) {
+  if (exporting || pendingExportKind) {
+    return;
+  }
+  pendingExportKind = kind;
+  exportLayoutDialog.showModal();
+}
+
+function startExport(format) {
+  const kind = pendingExportKind;
+  if (!kind) {
+    return;
+  }
+  exportLayoutDialog.close();
+  if (format === 'csv') {
+    pendingExportFormat = format;
+    csvDelimiterSelect.value = 'tab';
+    customDelimiterInput.value = '';
+    updateCustomDelimiter();
+    csvDelimiterDialog.showModal();
+    return;
+  }
+  pendingExportKind = undefined;
+  pendingExportFormat = undefined;
+  beginExport(kind, format);
+}
+
+function beginExport(kind, format, delimiter) {
   exporting = true;
-  exportStatus.textContent = 'Preparing file export…';
+  exportStatus.textContent = kind === 'page'
+    ? 'Preparing page export…'
+    : 'Preparing file export…';
   exportStatus.className = '';
   updateExportButtons();
-  vscode.postMessage({ type: 'exportFile', schema });
+  vscode.postMessage(kind === 'page'
+    ? { type: 'exportPage', format, delimiter }
+    : { type: 'exportFile', schema, format, delimiter });
+}
+
+cancelExportLayoutButton.addEventListener('click', () => {
+  cancelExportSelection();
+  exportLayoutDialog.close();
+});
+
+function cancelExportSelection() {
+  pendingExportKind = undefined;
+  pendingExportFormat = undefined;
+}
+
+exportCsvButton.addEventListener('click', () => startExport('csv'));
+exportFlatXlsxButton.addEventListener('click', () => startExport('flat-xlsx'));
+exportStructuredXlsxButton.addEventListener('click', () => startExport('structured-xlsx'));
+exportLayoutDialog.addEventListener('cancel', cancelExportSelection);
+
+function updateCustomDelimiter() {
+  const isCustom = csvDelimiterSelect.value === 'other';
+  customDelimiterControl.hidden = !isCustom;
+  customDelimiterInput.disabled = !isCustom;
+  customDelimiterInput.required = isCustom;
+  customDelimiterInput.setCustomValidity('');
+}
+
+csvDelimiterSelect.addEventListener('change', updateCustomDelimiter);
+cancelCsvDelimiterButton.addEventListener('click', () => {
+  cancelExportSelection();
+  csvDelimiterDialog.close();
+});
+csvDelimiterDialog.addEventListener('cancel', cancelExportSelection);
+confirmCsvDelimiterButton.addEventListener('click', () => {
+  const kind = pendingExportKind;
+  const format = pendingExportFormat;
+  if (!kind || format !== 'csv') {
+    return;
+  }
+
+  const delimiter = csvDelimiterSelect.value === 'other'
+    ? customDelimiterInput.value
+    : csvDelimiterSelect.value === 'tab'
+      ? '\t'
+      : csvDelimiterSelect.value;
+  const invalidDelimiter = Array.from(delimiter).length !== 1
+    || delimiter === '"'
+    || delimiter === '\r'
+    || delimiter === '\n';
+  customDelimiterInput.setCustomValidity(
+    invalidDelimiter
+      ? 'Enter exactly one character other than a quote or line break.'
+      : '',
+  );
+  if (csvDelimiterSelect.value === 'other' && !customDelimiterInput.reportValidity()) {
+    return;
+  }
+
+  pendingExportKind = undefined;
+  pendingExportFormat = undefined;
+  csvDelimiterDialog.close();
+  beginExport(kind, format, delimiter);
 });
 
 saveTypeButton.addEventListener('click', () => {
