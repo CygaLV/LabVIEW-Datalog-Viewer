@@ -1,6 +1,14 @@
 node_modules/
+dist/
+build/
 *.vsix
 *.dat
 *.dat.type.json
 *.dat.datalog.json
 npm-debug.log*
+*.log
+.env*
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
