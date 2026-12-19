@@ -110,7 +110,7 @@ function createPanel(context) {
     <h2 id="export-layout-title">Choose export format</h2>
     <p>Flat (CSV) writes raw values without quotes or escaping. Make sure the delimiter and line breaks do not occur inside field names or values; arrays use commas between elements.</p>
     <div class="export-layout-actions">
-      <button id="cancel-export-layout" class="secondary" type="button">Cancel</button>
+      <button id="cancel-export-layout" class="cancel" type="button">Cancel</button>
       <div>
         <button id="export-csv" type="button">Flat (CSV)</button>
         <button id="export-flat-xlsx" type="button">Flat (XLSX)</button>
@@ -136,7 +136,7 @@ function createPanel(context) {
     </label>
     <p class="hint">Arrays are written as comma-separated values inside one field. Avoid comma as the delimiter if the file contains arrays. A custom delimiter must be one character other than a quote or line break.</p>
     <div class="export-layout-actions">
-      <button id="cancel-csv-delimiter" class="secondary" type="button">Cancel</button>
+      <button id="cancel-csv-delimiter" class="cancel" type="button">Cancel</button>
       <button id="confirm-csv-delimiter" type="button">Export CSV</button>
     </div>
   </dialog>

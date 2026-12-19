@@ -163,6 +163,21 @@ button.secondary {
   background: var(--vscode-button-secondaryBackground);
 }
 
+button.cancel {
+  color: var(--vscode-inputValidation-errorForeground, #fff);
+  background: var(--vscode-inputValidation-errorBackground, #b42318);
+  border-color: var(--vscode-inputValidation-errorBorder, #b42318);
+}
+
+button.cancel:hover {
+  background: var(--vscode-inputValidation-errorBackground, #b42318);
+}
+
+button.cancel:focus-visible {
+  outline: 2px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}
+
 .add-field {
   margin: 2px 0 8px 12px;
 }
