@@ -41,6 +41,10 @@ Each Datalog record is described as a top-level **Cluster**. The fields must mat
 - For an **Array**, choose its element type. Only one-dimensional arrays of supported scalar types are supported.
 - For an **Enum**, choose its integer storage representation. Optionally enter one label per line; the label order must match the enum values in the file.
 
+You can rename fields from the LabVIEW type descriptor to make them clearer in the viewer. These custom names are used for the displayed columns and exported headers; they do not change the source Datalog file.
+
+![Record type editor with a custom field name](media/record-type-custom-field-names.png)
+
 Supported field types are clusters, Booleans, strings, signed and unsigned 8/16/32/64-bit integers, SGL, DBL, EXT and enums. Boolean values are stored as a byte (`0` or `1`). EXT values are supported as IEEE binary128 (16 bytes). I64/U64 values are displayed as decimal strings to preserve precision.
 
 Select **Load page** to decode records using the current definition. If the decoded values do not look right, check the field order and types, adjust the definition, and load the page again.
