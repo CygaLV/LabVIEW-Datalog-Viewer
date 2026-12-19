@@ -16,7 +16,7 @@ description: "Implementation tasks for LabVIEW Datalog Record Reading"
 
 **Purpose**: Confirm the existing project structure, test command, and representative inputs.
 
-- [ ] T001 Confirm the existing extension setup and reader fixtures in `package.json`, `src/datalog.js`, `src/typeDescriptor.js`, `test/datalog.test.js`, and the repository-root `Example Datalog File*.dat` samples; retain the existing project and dependencies.
+- [x] T001 Confirm the existing extension setup and reader fixtures in `package.json`, `src/datalog.js`, `src/typeDescriptor.js`, `test/datalog.test.js`, and the repository-root `Example Datalog File*.dat` samples; retain the existing project and dependencies.
 
 ---
 
@@ -24,7 +24,7 @@ description: "Implementation tasks for LabVIEW Datalog Record Reading"
 
 **Purpose**: Establish schema validation and bounded parsing primitives used by all reader stories.
 
-- [ ] T002 Implement shared schema validation and checked value boundaries in `src/datalog.js`; follow `specs/002-datalog-record-reading/data-model.md` definitions for `Record Type Schema.Root`, `Record Type Schema.Field`, `Record Type Schema.Array`, `Record Type Schema.Enum`, `Record Type Schema.EXT`, and `Record Type Schema.Constraints`.
+- [x] T002 Implement shared schema validation and checked value boundaries in `src/datalog.js`; follow `specs/002-datalog-record-reading/data-model.md` definitions for `Record Type Schema.Root`, `Record Type Schema.Field`, `Record Type Schema.Array`, `Record Type Schema.Enum`, `Record Type Schema.EXT`, and `Record Type Schema.Constraints`.
 
 **Checkpoint**: Shared schema validation is available before file parsing and value-type work begins.
 
@@ -38,9 +38,9 @@ description: "Implementation tasks for LabVIEW Datalog Record Reading"
 
 ### Implementation for User Story 1
 
-- [ ] T003 [US1] Parse and validate the local Datalog header and record index in `src/datalog.js`, using the canonical definitions in `specs/002-datalog-record-reading/data-model.md`: `Datalog File.Identity`, `Datalog File.Header`, `Datalog File.Record count`, `Datalog File.Index offset`, `Datalog File.Record index`, and `Datalog File.Constraints`.
-- [ ] T004 [US1] Read indexed record ranges and decode complete ordered records against the matching schema in `src/datalog.js`; follow `specs/002-datalog-record-reading/data-model.md` definitions for `Record.Identity`, `Record.Byte range`, `Record.Values`, and `Record.Constraints`.
-- [ ] T005 [US1] Connect the reader to the local-file and page-loading workflow in `src/extension.js`; preserve the file-handle lifecycle defined by `Datalog File.Lifecycle` in `specs/002-datalog-record-reading/data-model.md`, keep reader-facing text in English, and report read failures through the viewer.
+- [x] T003 [US1] Parse and validate the local Datalog header and record index in `src/datalog.js`, using the canonical definitions in `specs/002-datalog-record-reading/data-model.md`: `Datalog File.Identity`, `Datalog File.Header`, `Datalog File.Record count`, `Datalog File.Index offset`, `Datalog File.Record index`, and `Datalog File.Constraints`.
+- [x] T004 [US1] Read indexed record ranges and decode complete ordered records against the matching schema in `src/datalog.js`; follow `specs/002-datalog-record-reading/data-model.md` definitions for `Record.Identity`, `Record.Byte range`, `Record.Values`, and `Record.Constraints`.
+- [x] T005 [US1] Connect the reader to the local-file and page-loading workflow in `src/extension.js`; preserve the file-handle lifecycle defined by `Datalog File.Lifecycle` in `specs/002-datalog-record-reading/data-model.md`, keep reader-facing text in English, and report read failures through the viewer.
 
 **Checkpoint**: User Story 1 can be validated independently with a supported sample file and a matching schema.
 
@@ -54,9 +54,9 @@ description: "Implementation tasks for LabVIEW Datalog Record Reading"
 
 ### Implementation for User Story 2
 
-- [ ] T006 [P] [US2] Implement supported scalar, cluster, array, enum, and IEEE binary128 decoding in `src/datalog.js`; use the canonical definitions in `specs/002-datalog-record-reading/data-model.md` for `Record Value.Supported scalar types`, `Record Value.Boolean`, `Record Value.Integer`, `Record Value.Array`, `Record Value.EXT`, `Record Value.Enum output`, `Record Type Schema.Array`, `Record Type Schema.Enum`, and `Record Type Schema.EXT`.
-- [ ] T007 [P] [US2] Parse confirmed embedded type-descriptor nodes into the validated schema shape in `src/typeDescriptor.js`; follow `specs/002-datalog-record-reading/data-model.md` definitions for `Datalog File.Type descriptor`, `Record Type Schema.Field`, `Record Type Schema.Array`, `Record Type Schema.Enum`, `Record Type Schema.EXT`, and `Record Type Schema.Constraints`.
-- [ ] T008 [P] [US2] Render nested values, arrays, and enum labels with their raw values in `media/app.js`; follow the canonical definitions for `Record Value.Array` and `Record Value.Enum output` in `specs/002-datalog-record-reading/data-model.md`.
+- [x] T006 [P] [US2] Implement supported scalar, cluster, array, enum, and IEEE binary128 decoding in `src/datalog.js`; use the canonical definitions in `specs/002-datalog-record-reading/data-model.md` for `Record Value.Supported scalar types`, `Record Value.Boolean`, `Record Value.Integer`, `Record Value.Array`, `Record Value.EXT`, `Record Value.Enum output`, `Record Type Schema.Array`, `Record Type Schema.Enum`, and `Record Type Schema.EXT`.
+- [x] T007 [P] [US2] Parse confirmed embedded type-descriptor nodes into the validated schema shape in `src/typeDescriptor.js`; follow `specs/002-datalog-record-reading/data-model.md` definitions for `Datalog File.Type descriptor`, `Record Type Schema.Field`, `Record Type Schema.Array`, `Record Type Schema.Enum`, `Record Type Schema.EXT`, and `Record Type Schema.Constraints`.
+- [x] T008 [P] [US2] Render nested values, arrays, and enum labels with their raw values in `media/app.js`; follow the canonical definitions for `Record Value.Array` and `Record Value.Enum output` in `specs/002-datalog-record-reading/data-model.md`.
 
 **Checkpoint**: User Story 2 can be verified using matching schemas and the representative cluster, enum, and EXT files.
 
@@ -70,7 +70,7 @@ description: "Implementation tasks for LabVIEW Datalog Record Reading"
 
 ### Implementation for User Story 3
 
-- [ ] T009 [US3] Implement strict UTF-8 decoding with the specified Windows-1252 fallback and preserve exact I64/U64 decimal strings through the viewer in `src/datalog.js` and `media/app.js`; follow the canonical definitions of `Record Value.String` and `Record Value.Integer` in `specs/002-datalog-record-reading/data-model.md`.
+- [x] T009 [US3] Implement strict UTF-8 decoding with the specified Windows-1252 fallback and preserve exact I64/U64 decimal strings through the viewer in `src/datalog.js` and `media/app.js`; follow the canonical definitions of `Record Value.String` and `Record Value.Integer` in `specs/002-datalog-record-reading/data-model.md`.
 
 **Checkpoint**: User Story 3 displays accented legacy strings and exact large integer values.
 
