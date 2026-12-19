@@ -8,6 +8,12 @@
 
 **Input**: User requests to create a VS Code extension for reading LabVIEW Datalog files, support LabVIEW numeric types, handle localized strings, and support Booleans based on the provided sample.
 
+## Clarifications
+
+### Session 2026-12-18
+
+- Q: Which LabVIEW Datalog file-format variants should the reader support? → A: Support layouts confirmed by the current reader and representative fixtures; add another variant only when explicitly required.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Read supported Datalog records (Priority: P1)
@@ -62,7 +68,7 @@ As a user, I can inspect strings containing accented characters and large 64-bit
 
 ### Functional Requirements
 
-- **FR-001**: The viewer MUST read valid LabVIEW Datalog records when given a matching record definition.
+- **FR-001**: The viewer MUST read valid records using a supported Datalog file layout when given a matching record definition.
 - **FR-002**: The viewer MUST support clusters, Booleans, strings, signed and unsigned 8-, 16-, 32-, and 64-bit integers, SGL, DBL, IEEE binary128 EXT values, enums, and one-dimensional arrays of supported scalar values.
 - **FR-003**: The viewer MUST interpret Boolean storage values of `0` and `1` as false and true, and MUST report other Boolean byte values as invalid.
 - **FR-004**: The viewer MUST display UTF-8 strings and use Windows-1252 as a fallback for legacy strings that are not valid UTF-8.
@@ -71,6 +77,7 @@ As a user, I can inspect strings containing accented characters and large 64-bit
 - **FR-007**: The viewer MUST report truncated records and unsupported value types rather than presenting partial or misleading values.
 - **FR-008**: EXT values MUST be interpreted as IEEE binary128; other EXT representations, complex values, and fixed-point values are outside the supported scope.
 - **FR-009**: The viewer's interface text MUST be in English while preserving accented characters contained in Datalog string values.
+- **FR-010**: The viewer MUST claim support only for Datalog file layouts confirmed by the current implementation and representative fixtures; other layouts are unsupported unless explicitly added to scope.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -88,6 +95,7 @@ As a user, I can inspect strings containing accented characters and large 64-bit
 - **SC-004**: Displayed I64 and U64 values match their source decimal values exactly.
 - **SC-005**: Invalid Boolean values, truncated records, and unsupported types produce an explicit error rather than a success-shaped partial result.
 - **SC-006**: Viewer controls are presented in English, and supported accented string values remain readable.
+- **SC-007**: Every Datalog file layout claimed as supported has a representative fixture that the viewer decodes without partial-value errors.
 
 ## Assumptions
 
