@@ -59,6 +59,10 @@ Load a page before using **Export page**. This exports only the currently displa
 
 Both export actions offer three formats: **Flat (CSV)**, **Flat (XLSX)**, and **Structured (XLSX)**. **Flat (XLSX)** keeps a single header row with dotted cluster paths. **Structured (XLSX)** shows cluster names as a multi-level header. In the structured layout, cluster headings span and merge across their descendant columns; leaf field headings are merged vertically where possible. Empty clusters are omitted.
 
+The format selection dialog also explains the raw CSV behavior:
+
+![Export format dialog with Flat CSV, Flat XLSX, and Structured XLSX options](media/export-format-dialog.png)
+
 The screenshots below show the difference between the two XLSX headers:
 
 **Structured (XLSX)** — cluster headings group their child fields across multiple header rows.
@@ -70,6 +74,10 @@ The screenshots below show the difference between the two XLSX headers:
 ![Flat XLSX export header with dotted cluster paths](media/flat-export-header.png)
 
 When **Flat (CSV)** is selected, choose a delimiter: tabulation, comma, semicolon, or a custom single character. CSV fields are written raw, without quotes or escaping. Ensure the chosen delimiter and line breaks do not occur inside field names or values, or columns and records may no longer line up. Array elements are joined with commas inside a field; if the data contains arrays, avoid using comma as the CSV delimiter.
+
+For a custom delimiter, select **Other** and enter the character to use:
+
+![CSV delimiter dialog with the custom character option](media/csv-custom-delimiter.png)
 
 Select **Export file** to export all records using the current type definition, or **Export page** to export only the currently displayed page.
 
