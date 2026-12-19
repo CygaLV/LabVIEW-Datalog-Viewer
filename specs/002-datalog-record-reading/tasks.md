@@ -80,7 +80,7 @@ description: "Implementation tasks for LabVIEW Datalog Record Reading"
 
 **Purpose**: Validate the complete reader against its acceptance scenarios and format contract.
 
-- [ ] T010 Run `npm test` from the repository root and complete the scenarios in `specs/002-datalog-record-reading/quickstart.md`; resolve any mismatch between `src/datalog.js`, `src/typeDescriptor.js`, `src/extension.js`, `media/app.js`, and the documented contracts.
+- [x] T010 Run `npm test` from the repository root and complete the scenarios in `specs/002-datalog-record-reading/quickstart.md`; resolve any mismatch between `src/datalog.js`, `src/typeDescriptor.js`, `src/extension.js`, `media/app.js`, and the documented contracts.
 
 ---
 
