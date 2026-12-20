@@ -1,7 +1,11 @@
 .vscode/**
 .git/**
 .github/**
+.specify/**
 /builds/**
+scripts/**
+specs/**
+.gitignore
 test/**
 *.dat
 *.dat.type.json
