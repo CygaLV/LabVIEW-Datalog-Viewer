@@ -37,7 +37,7 @@
   "scripts": {
     "test": "node --test",
     "vscode:prepublish": "npm test",
-    "package:vsix": "vsce package",
+    "package:vsix": "node scripts/package-vsix.js",
     "publish:marketplace": "vsce publish"
   },
   "devDependencies": {

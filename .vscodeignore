@@ -1,6 +1,7 @@
 .vscode/**
 .git/**
 .github/**
+/builds/**
 test/**
 *.dat
 *.dat.type.json
