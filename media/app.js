@@ -65,6 +65,7 @@ let initialized = false;
 let recordCount = 0;
 let loadingFile = false;
 let displayedPage = false;
+let schemaRevision = 0;
 let exporting = false;
 let pendingExportKind;
 let pendingExportFormat;
@@ -88,11 +89,32 @@ function showTableError(text) {
   error.className = 'table-error';
   error.setAttribute('role', 'alert');
   error.textContent = text;
+  displayedPage = false;
+  pageHistory = [];
   tableContainer.replaceChildren(error);
   pageStatus.textContent = 'Records could not be displayed.';
+  pageStatus.removeAttribute('data-start-record');
+  pageStatus.removeAttribute('data-page-size');
+  pageStatus.removeAttribute('title');
   previousButton.disabled = true;
   nextButton.disabled = true;
+  updateExportButtons();
   showMessage('');
+}
+
+function invalidateDisplayedPage() {
+  schemaRevision += 1;
+  displayedPage = false;
+  pageHistory = [];
+  tableContainer.replaceChildren();
+  pageStatus.textContent = 'Record type changed. Load a page to view records.';
+  pageStatus.removeAttribute('data-start-record');
+  pageStatus.removeAttribute('data-page-size');
+  pageStatus.removeAttribute('title');
+  previousButton.disabled = true;
+  nextButton.disabled = true;
+  updateExportButtons();
+  vscode.postMessage({ type: 'schemaChanged', schemaRevision });
 }
 
 function showSaveStatus(text, isError = false) {
@@ -131,6 +153,7 @@ function addScalarConfiguration(container, node, isArrayElement = false) {
     representation.setAttribute('aria-label', 'Enum storage representation');
     representation.addEventListener('change', () => {
       node[representationKey] = representation.value;
+      invalidateDisplayedPage();
     });
 
     const labels = document.createElement('textarea');
@@ -140,6 +163,7 @@ function addScalarConfiguration(container, node, isArrayElement = false) {
     labels.value = node[labelsKey].join('\n');
     labels.addEventListener('input', () => {
       node[labelsKey] = labels.value.split(/\r?\n/);
+      invalidateDisplayedPage();
     });
     container.append(representation, labels);
   }
@@ -159,6 +183,7 @@ function createFieldList(fields, depth) {
     nameInput.setAttribute('aria-label', 'Field name');
     nameInput.addEventListener('input', () => {
       field.name = nameInput.value;
+      invalidateDisplayedPage();
     });
 
     const typeSelect = createTypeSelect(field.type, supportedTypes);
@@ -180,6 +205,7 @@ function createFieldList(fields, depth) {
         field.representation = 'u16';
         field.labels = [];
       }
+      invalidateDisplayedPage();
       renderTypeTree();
     });
 
@@ -189,6 +215,7 @@ function createFieldList(fields, depth) {
     removeButton.className = 'secondary';
     removeButton.addEventListener('click', () => {
       fields.splice(index, 1);
+      invalidateDisplayedPage();
       renderTypeTree();
     });
 
@@ -205,6 +232,7 @@ function createFieldList(fields, depth) {
           field.elementRepresentation = 'u16';
           field.elementLabels = [];
         }
+        invalidateDisplayedPage();
         renderTypeTree();
       });
       row.append(elementTypeSelect);
@@ -225,6 +253,7 @@ function createFieldList(fields, depth) {
         addButton.textContent = 'Add cluster field';
         addButton.addEventListener('click', () => {
           field.fields.push({ name: `Field ${field.fields.length + 1}`, type: 'string' });
+          invalidateDisplayedPage();
           renderTypeTree();
         });
         list.append(addButton);
@@ -243,6 +272,7 @@ function renderTypeTree() {
   addButton.textContent = 'Add field';
   addButton.addEventListener('click', () => {
     schema.fields.push({ name: `Field ${schema.fields.length + 1}`, type: 'string' });
+    invalidateDisplayedPage();
     renderTypeTree();
   });
   typeTree.append(fields, addButton);
@@ -372,6 +402,7 @@ function requestPage(startRecord) {
   vscode.postMessage({
     type: 'loadPage',
     schema,
+    schemaRevision,
     startRecord,
     pageSize: Number(pageSizeInput.value),
   });
@@ -510,6 +541,7 @@ window.addEventListener('message', (event) => {
   if (data.type === 'init') {
     initialized = true;
     recordCount = data.recordCount;
+    schemaRevision = data.schemaRevision;
     typeSection.hidden = false;
     dataSection.hidden = false;
     fileName.textContent = `${data.fileName} · ${data.recordCount} records · type: ${data.typeFile}`;
@@ -541,6 +573,9 @@ window.addEventListener('message', (event) => {
     return;
   }
   if (data.type === 'page') {
+    if (data.schemaRevision !== schemaRevision) {
+      return;
+    }
     try {
       renderPage(data);
       displayedPage = true;
@@ -550,6 +585,14 @@ window.addEventListener('message', (event) => {
     } catch (error) {
       showTableError(error.message);
     }
+    return;
+  }
+  if (data.type === 'pageError') {
+    if (data.schemaRevision !== schemaRevision) {
+      return;
+    }
+    updateExportButtons();
+    showTableError(data.message);
     return;
   }
   if (data.type === 'typeSaved') {
@@ -586,7 +629,6 @@ window.addEventListener('message', (event) => {
     return;
   }
   if (data.type === 'error') {
-    displayedPage = false;
     updateExportButtons();
     showTableError(data.message);
   }

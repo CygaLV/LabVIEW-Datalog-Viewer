@@ -8,6 +8,12 @@
 
 **Input**: User requests to create and edit record types, configure enum labels, rename LabVIEW fields for display and export, save reusable type definitions, and make type and record errors clearly visible.
 
+## Clarifications
+
+### Session 2026-12-20
+
+- Q: When you edit a record type after a page is displayed, what should happen to the rows currently shown? → A: Clear the currently displayed table and require an explicit page reload before showing records decoded with the edited type.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Define and edit a record structure (Priority: P1)
@@ -23,6 +29,7 @@ As a user, I can create or adjust the ordered fields of a Datalog record and see
 1. **Given** a record type editor, **When** the user adds, removes, renames, or changes the type of a field, **Then** the visible structure reflects the edit.
 2. **Given** a nested cluster, **When** the user adds or edits one of its fields, **Then** the change remains within that cluster and retains the defined field order.
 3. **Given** a field renamed by the user, **When** a page is displayed or exported, **Then** the custom name is used and the source Datalog file remains unchanged.
+4. **Given** records are displayed, **When** the user changes the record type, **Then** the table is cleared and remains empty until the user explicitly loads a page.
 
 ### User Story 2 - Configure enums and save a reusable type (Priority: P1)
 
@@ -56,7 +63,7 @@ As a user, I can see clearly when a type definition prevents records from being 
 - A user enters an enum representation that is not an integer type.
 - A saved definition is malformed or contains an unsupported type.
 - Nested clusters become deep or wide enough to challenge the editor's available width.
-- A user removes or changes a field after records have already been displayed.
+- A user changes the record type after records have been displayed; the current table is cleared until a page is explicitly loaded with the updated type.
 
 ## Requirements *(mandatory)*
 
@@ -72,6 +79,7 @@ As a user, I can see clearly when a type definition prevents records from being 
 - **FR-008**: Invalid type definitions and record decoding errors MUST be reported clearly; failed page decoding MUST NOT leave stale data presented as the current result.
 - **FR-009**: Type editing MUST remain usable when the record type grows, and the record table MUST appear below the type editor rather than overlapping it.
 - **FR-010**: Save success feedback MUST appear near the save action and disappear after a short interval.
+- **FR-011**: When the user changes the record type after records have been displayed, the viewer MUST clear the current table and MUST NOT display records again until the user explicitly loads a page with the updated type.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -88,6 +96,7 @@ As a user, I can see clearly when a type definition prevents records from being 
 - **SC-003**: A failed page decode leaves no valid-looking stale table data visible as the latest result.
 - **SC-004**: Type editor content and record data remain visually separate without overlap as fields are added.
 - **SC-005**: Every displayed and exported leaf field uses the user's current field name.
+- **SC-006**: After a record-type edit, no previously displayed rows remain visible, and records appear again only after an explicit page load.
 
 ## Assumptions
 

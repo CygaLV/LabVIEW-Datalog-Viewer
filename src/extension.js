@@ -28,10 +28,10 @@ async function loadSchema(filePath, suggestedSchema) {
   }
 }
 
-function reportError(panel, error, messageType = 'error') {
+function reportError(panel, error, messageType = 'error', details = {}) {
   const message = error instanceof Error ? error.message : String(error);
   output.appendLine(message);
-  panel.webview.postMessage({ type: messageType, message });
+  panel.webview.postMessage({ type: messageType, message, ...details });
 }
 
 function createPanel(context) {
@@ -147,6 +147,7 @@ function createPanel(context) {
   let fileUri;
   let datalog;
   let currentPage;
+  let schemaRevision = 0;
   const activePageReads = new Set();
   let disposed = false;
   let loadingFile = false;
@@ -286,9 +287,11 @@ function createPanel(context) {
       candidate = undefined;
       fileUri = selectedFile;
       currentPage = undefined;
+      schemaRevision += 1;
       panel.title = `Datalog: ${path.basename(fileUri.fsPath)}`;
       panel.webview.postMessage({
         type: 'init',
+        schemaRevision,
         fileName: path.basename(fileUri.fsPath),
         recordCount: datalog.header.recordCount,
         schema: loadedType.schema,
@@ -331,12 +334,25 @@ function createPanel(context) {
           type: 'typeSaved',
           typeFile: path.basename(sidecarPath(fileUri.fsPath)),
         });
+      } else if (message.type === 'schemaChanged') {
+        if (!Number.isSafeInteger(message.schemaRevision) || message.schemaRevision <= schemaRevision) {
+          throw new Error('The record type revision is invalid.');
+        }
+        schemaRevision = message.schemaRevision;
+        currentPage = undefined;
       } else if (message.type === 'loadPage') {
         if (!datalog || loadingFile) {
           throw new Error('The Datalog file is not ready yet.');
         }
+        if (!Number.isSafeInteger(message.schemaRevision)) {
+          throw new Error('The record type revision is invalid.');
+        }
+        if (message.schemaRevision !== schemaRevision) {
+          return;
+        }
         currentPage = undefined;
         const pageDatalog = datalog;
+        const requestRevision = message.schemaRevision;
         const validated = validateSchema(message.schema);
         const pageRead = readPage(
           pageDatalog.handle,
@@ -349,11 +365,16 @@ function createPanel(context) {
         activePageReads.add(pageRead);
         try {
           const page = await pageRead;
-          if (datalog !== pageDatalog) {
+          if (datalog !== pageDatalog || requestRevision !== schemaRevision) {
             return;
           }
           currentPage = { ...page, schema: validated };
-          panel.webview.postMessage({ type: 'page', schema: validated, ...page });
+          panel.webview.postMessage({
+            type: 'page',
+            schemaRevision: requestRevision,
+            schema: validated,
+            ...page,
+          });
         } finally {
           activePageReads.delete(pageRead);
         }
@@ -363,14 +384,28 @@ function createPanel(context) {
         await exportRecords('file', message.schema, message.format, message.delimiter);
       }
     } catch (error) {
-      const messageType = message.type === 'saveType'
-        ? 'saveError'
-        : message.type.startsWith('export')
-          ? 'exportError'
-          : message.type === 'loadDatalog'
-            ? 'loadFileError'
-          : 'error';
-      reportError(panel, error, messageType);
+      const hasPageRevision = Number.isSafeInteger(message.schemaRevision);
+      if (message.type === 'loadPage' && hasPageRevision && message.schemaRevision !== schemaRevision) {
+        return;
+      }
+      let messageType = 'error';
+      if (message.type === 'saveType') {
+        messageType = 'saveError';
+      } else if (message.type.startsWith('export')) {
+        messageType = 'exportError';
+      } else if (message.type === 'loadDatalog') {
+        messageType = 'loadFileError';
+      } else if (message.type === 'loadPage' && hasPageRevision) {
+        messageType = 'pageError';
+      }
+      reportError(
+        panel,
+        error,
+        messageType,
+        message.type === 'loadPage' && hasPageRevision
+          ? { schemaRevision: message.schemaRevision }
+          : {},
+      );
     }
   });
 
