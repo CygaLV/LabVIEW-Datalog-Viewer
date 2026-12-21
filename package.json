@@ -23,9 +23,6 @@
     "binary"
   ],
   "main": "./src/extension.js",
-  "activationEvents": [
-    "onCommand:datalogReader.open"
-  ],
   "contributes": {
     "commands": [
       {
