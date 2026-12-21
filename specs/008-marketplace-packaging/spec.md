@@ -8,6 +8,12 @@
 
 **Input**: User requests to prepare the extension for the VS Code Marketplace, set its publisher and repository identity, use the LabVIEW Datalog Viewer name consistently, and produce versioned VSIX packages.
 
+## Clarifications
+
+### Session 2026-12-21
+
+- Q: What should packaging do if the version in `package.json` differs from the version in `package-lock.json`? → A: Warn the user and offer to align the lower version to the higher version. If the user accepts, update the lower version and continue packaging; if the user declines, stop without producing a VSIX.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Identify the extension in the Marketplace (Priority: P1)
@@ -35,10 +41,11 @@ As the extension maintainer, I can build a distributable VSIX whose identity and
 
 1. **Given** a project version is set, **When** its VSIX is packaged, **Then** the artifact is named `labview-datalog-viewer-<version>.vsix` and embeds the same version.
 2. **Given** the release package is built, **When** its pre-publication checks run, **Then** the automated test suite completes successfully before packaging is reported as successful.
+3. **Given** the manifest and lockfile versions differ, **When** packaging detects the mismatch, **Then** it offers to align the lower version to the higher version; accepting updates the lower version and continues packaging, while declining stops without producing a VSIX.
 
 ### Edge Cases
 
-- The package version differs between the manifest and lockfile.
+- The package version differs between the manifest and lockfile; packaging asks before aligning the lower version to the higher version and produces no VSIX if declined.
 - The VSIX is built from a different version than its filename indicates.
 - Marketplace identity or repository metadata is missing or points to a different project.
 
@@ -54,6 +61,7 @@ As the extension maintainer, I can build a distributable VSIX whose identity and
 - **FR-006**: The extension manifest and package lockfile MUST use the same release version.
 - **FR-007**: The package MUST include the extension's identifying icon and user-facing documentation.
 - **FR-008**: The release packaging process MUST run the project's test suite and MUST NOT report a successful package when the tests fail.
+- **FR-009**: If the manifest and lockfile versions differ, packaging MUST warn the user and request confirmation before updating the lower version to the higher version; if declined, packaging MUST stop without producing a VSIX.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -69,6 +77,7 @@ As the extension maintainer, I can build a distributable VSIX whose identity and
 - **SC-002**: The description explicitly disclaims affiliation with or endorsement by NI.
 - **SC-003**: For every release build, the VSIX filename, extension manifest, and lockfile report the same version.
 - **SC-004**: A VSIX is produced only after the configured test suite passes.
+- **SC-005**: When manifest and lockfile versions differ, accepting reconciliation produces a package with matching versions; declining produces no VSIX.
 
 ## Assumptions
 
