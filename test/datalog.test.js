@@ -68,6 +68,22 @@ test('decodes cluster strings and arrays of DBL values', () => {
   assert.deepEqual(decoded, { id: 'sample', values: [1.25, -2.5] });
 });
 
+test('opens a header-only Datalog file with no records', async (t) => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'labview-datalog-viewer-'));
+  const filePath = path.join(directory, 'empty.dat');
+  const header = Buffer.alloc(16);
+  header.write('DTLG', 0, 'ascii');
+  header.writeUInt32BE(0, 8);
+  header.writeUInt32BE(0, 12);
+  await fs.writeFile(filePath, header);
+  t.after(() => fs.rm(directory, { recursive: true, force: true }));
+
+  const datalog = await openDatalog(filePath);
+  t.after(() => datalog.handle.close());
+
+  assert.equal(datalog.header.recordCount, 0);
+});
+
 test('uses embedded type metadata as an editable record type suggestion', async (t) => {
   const doubleBytes = Buffer.alloc(8);
   doubleBytes.writeDoubleBE(3.25);

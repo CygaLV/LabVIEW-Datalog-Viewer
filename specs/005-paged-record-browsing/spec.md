@@ -8,6 +8,12 @@
 
 **Input**: User requests to inspect a configurable number of records at a time, navigate between pages, avoid loading entire files, and clearly report record decoding errors.
 
+## Clarifications
+
+### Session 2026-12-21
+
+- Q: How should a valid empty file appear when it replaces a previously loaded file? → A: Replace the previous file's Record Type and page contents, show a red “No records” status in the page-status field, and disable page loading and navigation.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Choose how many records to inspect (Priority: P1)
@@ -22,6 +28,7 @@ As a user, I can choose a page size and load a bounded set of records to inspect
 
 1. **Given** a file with records available, **When** the user loads a page without changing the page-size value, **Then** the viewer requests 50 records by default.
 2. **Given** a valid page size between 1 and 10,000, **When** the user loads a page, **Then** the viewer displays records beginning at the requested page position.
+3. **Given** a valid file containing no records, **When** it replaces a previously loaded file, **Then** the previous Record Type and page contents are replaced, a red “No records” status appears in the page-status field, and page loading and navigation are disabled.
 
 ### User Story 2 - Navigate through a file (Priority: P1)
 
@@ -56,7 +63,8 @@ As a user, I can tell whether a page loaded successfully and see an explicit err
 - The last page has fewer records than the selected page size.
 - A page reaches the 8 MiB read limit before reaching the requested record count.
 - A single record exceeds the page byte limit.
-- The file contains no records or the requested start position is outside its record range.
+- The requested start position is outside the file's record range.
+- A valid file contains no records; the viewer replaces any previously loaded Record Type and page contents, shows a red “No records” status in the page-status field, and disables page loading and navigation.
 
 ## Requirements *(mandatory)*
 
@@ -71,6 +79,7 @@ As a user, I can tell whether a page loaded successfully and see an explicit err
 - **FR-007**: Failed page decoding MUST clear or replace the prior table contents with a visible error.
 - **FR-008**: The record table MUST appear below the record type editor and remain visually separate from it.
 - **FR-009**: Each displayed row MUST be identified by its record number; the viewer MUST NOT invent a date or timestamp that is not stored as a record value.
+- **FR-010**: When a valid Datalog file containing no records replaces a previously loaded file, the viewer MUST replace the previous Record Type and page contents, display a red “No records” status in the page-status field, and disable page loading and navigation.
 
 ### Key Entities *(include if feature involves data)*
 

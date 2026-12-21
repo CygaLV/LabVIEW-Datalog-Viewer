@@ -58,8 +58,13 @@ function parseHeader(buffer, fileSize) {
   const recordCount = buffer.readUInt32BE(8);
   const indexOffset = buffer.readUInt32BE(12);
   const indexEnd = indexOffset + recordCount * 4;
+  const emptyIndexSentinel = recordCount === 0 && indexOffset === 0;
 
-  if (!Number.isSafeInteger(indexEnd) || indexOffset < HEADER_SIZE || indexEnd > fileSize) {
+  if (
+    !Number.isSafeInteger(indexEnd)
+    || (!emptyIndexSentinel && indexOffset < HEADER_SIZE)
+    || indexEnd > fileSize
+  ) {
     throw new Error('The Datalog record index is outside the file bounds.');
   }
 

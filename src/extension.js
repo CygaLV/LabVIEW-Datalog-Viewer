@@ -86,7 +86,7 @@ function createPanel(context) {
       <div class="section-heading">
         <div>
           <h2>Records</h2>
-          <p id="page-status">Choose the record type, then load a page.</p>
+          <p id="page-status" role="status" aria-live="polite">Choose the record type, then load a page.</p>
         </div>
         <div class="actions">
           <label class="page-size-control" for="page-size">Records per page

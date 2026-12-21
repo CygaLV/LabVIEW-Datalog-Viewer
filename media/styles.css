@@ -142,6 +142,10 @@ select {
   color: var(--vscode-input-foreground);
 }
 
+#page-status.error {
+  color: var(--vscode-errorForeground);
+}
+
 button {
   padding: 4px 10px;
   color: var(--vscode-button-foreground);

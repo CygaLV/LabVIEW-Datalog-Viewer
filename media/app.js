@@ -92,6 +92,7 @@ function showTableError(text) {
   displayedPage = false;
   pageHistory = [];
   tableContainer.replaceChildren(error);
+  pageStatus.className = 'error';
   pageStatus.textContent = 'Records could not be displayed.';
   pageStatus.removeAttribute('data-start-record');
   pageStatus.removeAttribute('data-page-size');
@@ -107,6 +108,7 @@ function invalidateDisplayedPage() {
   displayedPage = false;
   pageHistory = [];
   tableContainer.replaceChildren();
+  pageStatus.className = '';
   pageStatus.textContent = 'Record type changed. Load a page to view records.';
   pageStatus.removeAttribute('data-start-record');
   pageStatus.removeAttribute('data-page-size');
@@ -365,6 +367,7 @@ function renderPage(page) {
   });
   table.append(body);
   tableContainer.replaceChildren(table);
+  pageStatus.className = '';
   pageStatus.textContent = `Records ${page.startRecord + 1}–${page.startRecord + page.rows.length} of ${page.recordCount}`;
   previousButton.disabled = !page.hasPrevious;
   nextButton.disabled = !page.hasNext;
@@ -394,6 +397,9 @@ nextButton.addEventListener('click', () => {
 });
 
 function requestPage(startRecord) {
+  if (!initialized || recordCount === 0) {
+    return;
+  }
   if (!pageSizeInput.reportValidity()) {
     return;
   }
@@ -549,6 +555,7 @@ window.addEventListener('message', (event) => {
     displayedPage = false;
     pageHistory = [];
     tableContainer.replaceChildren();
+    pageStatus.className = '';
     pageStatus.removeAttribute('data-start-record');
     pageStatus.removeAttribute('data-page-size');
     pageStatus.removeAttribute('title');
@@ -557,7 +564,10 @@ window.addEventListener('message', (event) => {
     exportStatus.textContent = '';
     exportStatus.className = '';
     renderTypeTree();
-    if (data.schemaSource === 'metadata') {
+    if (recordCount === 0) {
+      pageStatus.className = 'error';
+      pageStatus.textContent = 'No records in this file.';
+    } else if (data.schemaSource === 'metadata') {
       pageStatus.textContent = 'Record type suggested from file metadata. Review or edit it, then load a page.';
     } else if (data.schemaSource === 'saved') {
       pageStatus.textContent = 'Loaded saved record type. Review or edit it, then load a page.';
