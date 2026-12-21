@@ -28,9 +28,22 @@ Prepare a version-consistent, identity-correct VSIX package for the VS Code Mark
 
 ## Constitution Check
 
-The project constitution contains template placeholders rather than ratified principles or enforceable gates. No project-specific constitutional restriction applies.
+The constitution was ratified after this plan was drafted; the earlier placeholder-based
+PASS is superseded by this review.
 
-**Pre-design gate**: PASS — no defined constitutional gate is violated.
+- **Documentation and UI language**: PASS — the feature documents, Marketplace description,
+  command title, and extension UI text inspected are in English.
+- **Dependency licensing**: PASS — all 401 locked dependencies have a recorded license
+  review in [THIRD_PARTY_LICENSES.md](../../THIRD_PARTY_LICENSES.md). Runtime dependencies
+  are compatible with the project license; the restricted VSCE-SIGN terms apply only to
+  development tooling, which is not included in the VSIX.
+- **Node.js LTS baseline**: BLOCKED — packaging was validated with Node.js `24.24.0`,
+  while the official [Node.js release schedule](https://nodejs.org/en/about/previous-releases)
+  currently lists `26.15.1` as the newest LTS patch. The project declares no `engines.node`
+  or runtime pin. Developer approval is required before migrating to that newer LTS line;
+  see T006 in `tasks.md`.
+
+**Current gate**: BLOCKED pending developer approval for the Node.js LTS baseline migration.
 
 ## Project Structure
 
@@ -77,7 +90,10 @@ builds/
 
 ## Constitution Check (Post-Design)
 
-**Post-design gate**: PASS — the design adds no service, persistent data store, or Marketplace publishing credentials. It extends the existing local package workflow and keeps tests as a precondition for artifact creation.
+**Post-design gate**: BLOCKED pending approval of the Node.js LTS baseline migration.
+The license review and English-language checks pass. The existing VSIX version mismatch
+flow requests confirmation before changing release versions, as required by FR-009.
+No runtime or dependency migration has been performed without approval.
 
 ## Complexity Tracking
 

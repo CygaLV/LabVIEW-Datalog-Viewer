@@ -107,3 +107,11 @@ Task: T002 Add isolated packaging workflow tests in test/package-vsix.test.js
 1. Deliver the identity and asset requirements in User Story 1.
 2. Add version reconciliation and packaging in User Story 2.
 3. Run T005 and confirm the complete workflow against `quickstart.md`.
+
+---
+
+## Phase 6: Convergence
+
+- [ ] T006 CRITICAL: Establish the repository's Node.js LTS baseline in `package.json` and `.nvmrc`, verify it against the official Node.js LTS schedule, and add a validation step; obtain developer approval before any migration to a newer version per Constitution III and IV (missing).
+- [X] T007 CRITICAL: Review direct and transitive dependencies in `package-lock.json` and record their license identifiers and compatibility with the project MIT license in `THIRD_PARTY_LICENSES.md`; resolve missing or incompatible licenses before distribution per Constitution V (partial).
+- [X] T008 HIGH: Re-evaluate the constitution gate in `specs/008-marketplace-packaging/plan.md` against the ratified principles and record the LTS, licensing, documentation, and UI compliance outcomes per plan: Constitution Check (contradicts).

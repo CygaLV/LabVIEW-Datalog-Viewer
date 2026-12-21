@@ -1,50 +1,82 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report
+Version change: unratified template -> 1.0.0 (initial ratification)
+Modified principles:
+- Principle 1 placeholder -> I. English Documentation
+- Principle 2 placeholder -> II. English User Interface
+- Principle 3 placeholder -> III. Latest Supported LTS
+- Principle 4 placeholder -> IV. Approved Version Migrations
+- Principle 5 placeholder -> V. Open-Source Licensing
+Added sections: Applicability and Exceptions; Development Workflow and Quality Gates
+Removed sections: none
+Follow-up TODOs: none
+-->
+
+# LabVIEW Datalog Viewer Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. English Documentation
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+All project-authored documentation MUST be written in English. This includes Markdown
+specifications, plans, task lists, READMEs, user guides, and release notes.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### II. English User Interface
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+All extension-rendered user interface text MUST be in English, including command titles,
+labels, notifications, prompts, and error messages. This rule does not require user data
+or file contents to be in English.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### III. Latest Supported LTS
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Every runtime, platform, framework, or build tool that offers a vendor-supported LTS
+release MUST use the newest supported LTS line and its latest patch. If no LTS release
+exists, use a stable, supported release and record that no LTS channel is available. If
+an existing component requires migration to meet this rule, record the gap and obtain
+approval before changing its version.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### IV. Approved Version Migrations
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+Any migration or upgrade to a newer component or library version MUST receive prior
+developer approval. This includes changes to dependency manifests and lockfiles, including
+patch and security updates. Record the approval in the relevant issue or pull request
+before making the version change. Do not perform automatic version migrations.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### V. Open-Source Licensing
+
+Every third-party library used or distributed by the project, including transitive
+dependencies, MUST be free to use and have a license that permits its use and
+redistribution in this open-source solution. Before adoption or upgrade, review and
+record the applicable license and its compatibility with the project's license. Do not
+add a library when its license is missing, unclear, or incompatible until the concern is
+resolved and the developer approves its use.
+
+## Applicability and Exceptions
+
+These principles apply to the VS Code extension, its runtime and build tooling, shipped
+dependencies, and project documentation. The English documentation, English UI, and
+open-source licensing principles have no exceptions. A temporary exception to the LTS
+principle requires prior developer approval and a written rationale, scope, and review
+date in an issue or pull request. An exception does not authorize an unapproved version
+migration.
+
+## Development Workflow and Quality Gates
+
+Before selecting or adding a component, document its supported release lines, LTS status,
+proposed version, license, and compatibility with the project. Before approving a change,
+reviewers MUST verify that documentation and UI text are in English, used components
+meet the LTS policy or have a recorded exception, version migrations have recorded
+approval, and introduced or updated dependencies meet the licensing principles. The
+release review MUST confirm that any approved exception remains valid.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution governs project work and MUST be checked during feature planning and
+change review. Amendments require developer approval and an updated Sync Impact Report.
+The constitution version follows semantic versioning: MAJOR for backward-incompatible
+governance changes or removed principles; MINOR for new principles or materially expanded
+rules; PATCH for clarifications and wording changes that do not alter policy. Every
+amendment MUST update the version and last-amended date. Reviewers MUST block changes
+that violate this constitution or lack required approval.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-21
