@@ -148,6 +148,7 @@ function createPanel(context) {
   let datalog;
   let currentPage;
   let schemaRevision = 0;
+  let nextPageReadId = 0;
   const activePageReads = new Set();
   let disposed = false;
   let loadingFile = false;
@@ -251,6 +252,9 @@ function createPanel(context) {
     if (loadingFile) {
       return;
     }
+    if (activePageReads.size > 0) {
+      throw new Error('Wait for the current page read to finish before loading another Datalog file.');
+    }
     if (exporting) {
       throw new Error('Wait for the current Excel export to finish before loading another file.');
     }
@@ -317,6 +321,7 @@ function createPanel(context) {
   }
 
   panel.webview.onDidReceiveMessage(async (message) => {
+    let trackedPageReadId;
     try {
       if (message.type === 'loadDatalog') {
         await chooseAndLoadDatalog();
@@ -363,6 +368,9 @@ function createPanel(context) {
           message.pageSize,
         );
         activePageReads.add(pageRead);
+        trackedPageReadId = nextPageReadId;
+        nextPageReadId += 1;
+        panel.webview.postMessage({ type: 'pageReadStarted', pageReadId: trackedPageReadId });
         try {
           const page = await pageRead;
           if (datalog !== pageDatalog || requestRevision !== schemaRevision) {
@@ -406,6 +414,10 @@ function createPanel(context) {
           ? { schemaRevision: message.schemaRevision }
           : {},
       );
+    } finally {
+      if (trackedPageReadId !== undefined && !disposed) {
+        panel.webview.postMessage({ type: 'pageReadFinished', pageReadId: trackedPageReadId });
+      }
     }
   });
 

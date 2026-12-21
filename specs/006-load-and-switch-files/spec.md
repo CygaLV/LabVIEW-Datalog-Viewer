@@ -8,6 +8,12 @@
 
 **Input**: User requests to launch the viewer first, choose a Datalog file through a visible Load datalog file button, and replace a previously loaded file when a new one is selected.
 
+## Clarifications
+
+### Session 2026-12-21
+
+- Q: What should the viewer do if the user tries to load another file while a page is being read? → A: Block loading another file until the current page read finishes.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Open the viewer before choosing a file (Priority: P1)
@@ -36,6 +42,7 @@ As a user, I can choose a different Datalog file in the same viewer and continue
 1. **Given** a file is already loaded, **When** the user chooses another valid file, **Then** its file name, record count, type, and page state replace the previous file's state.
 2. **Given** a file is already loaded, **When** the user cancels the file picker, **Then** the currently loaded file remains available.
 3. **Given** a file is already loaded, **When** the selected replacement cannot be opened, **Then** the error is reported and the existing file is not replaced by a failed or partial load.
+4. **Given** a page read is in progress, **When** the user tries to load another file, **Then** the viewer prevents a new file selection until the page read finishes.
 
 ### Edge Cases
 
@@ -55,6 +62,7 @@ As a user, I can choose a different Datalog file in the same viewer and continue
 - **FR-005**: Cancelling file selection MUST leave the currently loaded file unchanged.
 - **FR-006**: A failed file selection or load MUST report an error and MUST NOT replace a successfully loaded file with partial state.
 - **FR-007**: The viewer MUST prevent conflicting file replacement while an export is in progress and MUST safely finish active page reads before releasing the previous file.
+- **FR-008**: The viewer MUST prevent the user from starting another file selection while a page read is in progress.
 
 ### Key Entities *(include if feature involves data)*
 

@@ -64,6 +64,7 @@ let pageHistory = [];
 let initialized = false;
 let recordCount = 0;
 let loadingFile = false;
+const pageReadsInProgress = new Set();
 let displayedPage = false;
 let schemaRevision = 0;
 let exporting = false;
@@ -282,7 +283,7 @@ function renderTypeTree() {
 }
 
 function updateExportButtons() {
-  loadFileButton.disabled = loadingFile || exporting;
+  loadFileButton.disabled = loadingFile || pageReadsInProgress.size > 0 || exporting;
   saveTypeButton.disabled = !initialized || loadingFile;
   loadPageButton.disabled = !initialized || recordCount === 0 || loadingFile;
   exportPageButton.disabled = !displayedPage || exporting || loadingFile;
@@ -538,9 +539,25 @@ window.addEventListener('message', (event) => {
   }
   if (data.type === 'fileLoadFinished') {
     loadingFile = false;
-    loadFileButton.disabled = false;
     typeSection.inert = false;
     dataSection.inert = false;
+    updateExportButtons();
+    return;
+  }
+  if (data.type === 'pageReadStarted') {
+    if (!Number.isSafeInteger(data.pageReadId)) {
+      showMessage('The page read status is invalid.', true);
+      return;
+    }
+    pageReadsInProgress.add(data.pageReadId);
+    updateExportButtons();
+    return;
+  }
+  if (data.type === 'pageReadFinished') {
+    if (!Number.isSafeInteger(data.pageReadId) || !pageReadsInProgress.delete(data.pageReadId)) {
+      showMessage('The page read status is invalid.', true);
+      return;
+    }
     updateExportButtons();
     return;
   }
