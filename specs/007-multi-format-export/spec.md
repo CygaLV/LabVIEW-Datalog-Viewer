@@ -8,6 +8,13 @@
 
 **Input**: User requests to export the current page or entire Datalog file, retain flat XLSX, add recursive structured XLSX headers, and offer raw flat CSV with a user-selected delimiter.
 
+## Clarifications
+
+### Session 2026-12-21
+
+- Q: How should each enum value appear in CSV and XLSX exports? → A: In one cell, show the label followed by the numeric value (for example, `North (2)`); if no label is available, show only the numeric value.
+- Q: What should happen if an XLSX export exceeds a row, column, or cell-length limit? → A: Cancel the export, clearly report the limit, and leave no partial destination file.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Export a page or the complete file (Priority: P1)
@@ -60,7 +67,7 @@ As a user, I can choose a supported CSV delimiter and understand the consequence
 - A page export uses a different schema from the user's current unsaved edits.
 - A value or field name contains the selected CSV delimiter or a line break.
 - An array contains values separated by commas while comma is also selected as the CSV delimiter.
-- An export exceeds spreadsheet row, column, or cell-size limits.
+- An XLSX export exceeds spreadsheet row, column, or cell-size limits; the export fails with a clear error and leaves no partial destination file.
 - The user cancels format selection, delimiter selection, or destination selection.
 
 ## Requirements *(mandatory)*
@@ -75,10 +82,11 @@ As a user, I can choose a supported CSV delimiter and understand the consequence
 - **FR-006**: CSV export MUST ask the user to select tabulation, comma, semicolon, or one custom character.
 - **FR-007**: CSV export MUST write field names and values raw, without quotes or escaping, and MUST warn that embedded delimiters or line breaks can disrupt row or column alignment.
 - **FR-008**: A custom CSV delimiter MUST be exactly one character and MUST NOT be a quote or line break.
-- **FR-009**: Arrays MUST be represented as comma-separated values within one field; enum values MUST include their available label and raw numeric value.
+- **FR-009**: Arrays MUST be represented as comma-separated values within one field; each enum value MUST be written in one cell as its available label followed by its raw numeric value in parentheses (for example, `North (2)`), or as the raw numeric value alone when no label is available.
 - **FR-010**: Exported output MUST include a record number as its first column and use a local destination selected by the user.
 - **FR-011**: XLSX exports MUST provide a `Records` worksheet; CSV exports MUST use a `.csv` extension, and XLSX exports MUST use `.xlsx`.
 - **FR-012**: Cancelling any export choice or destination MUST stop that export without creating a partial output file.
+- **FR-013**: If an XLSX export exceeds a supported row, column, or cell-size limit, the export MUST fail with a clear error and MUST NOT leave a partial destination file.
 
 ### Key Entities *(include if feature involves data)*
 

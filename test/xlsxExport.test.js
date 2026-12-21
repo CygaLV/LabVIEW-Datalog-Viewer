@@ -59,6 +59,32 @@ test('writes flattened records and comma-joined arrays to an Excel workbook', as
   ]);
 });
 
+test('preserves row order and record numbers across multiple XLSX pages', async (t) => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'labview-datalog-viewer-'));
+  const filePath = path.join(directory, 'multi-page.xlsx');
+  t.after(() => fs.rm(directory, { recursive: true, force: true }));
+
+  const schema = {
+    name: 'Record',
+    type: 'cluster',
+    fields: [{ name: 'value', type: 'string' }],
+  };
+  const pages = [
+    { startRecord: 0, rows: [{ value: 'first' }, { value: 'second' }] },
+    { startRecord: 2, rows: [{ value: 'third' }] },
+  ];
+
+  await writeXlsx(filePath, schema, pages, 3);
+
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.readFile(filePath);
+  const worksheet = workbook.getWorksheet('Records');
+  assert.deepEqual(
+    [2, 3, 4].map((rowNumber) => worksheet.getRow(rowNumber).values.slice(1)),
+    [[1, 'first'], [2, 'second'], [3, 'third']],
+  );
+});
+
 test('writes recursive cluster headers with horizontal and vertical merged cells', async (t) => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'labview-datalog-viewer-'));
   const filePath = path.join(directory, 'structured.xlsx');
@@ -147,4 +173,36 @@ test('does not leave an output file when an Excel cell is too long', async (t) =
 
   await assert.rejects(writeXlsx(filePath, schema, pages, 1), /Excel's 32767-character limit/);
   await assert.rejects(fs.access(filePath), { code: 'ENOENT' });
+});
+
+test('rejects XLSX row and column limits without creating output files', async (t) => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'labview-datalog-viewer-'));
+  const rowLimitPath = path.join(directory, 'row-limit.xlsx');
+  const columnLimitPath = path.join(directory, 'column-limit.xlsx');
+  t.after(() => fs.rm(directory, { recursive: true, force: true }));
+
+  const singleFieldSchema = {
+    name: 'Record',
+    type: 'cluster',
+    fields: [{ name: 'value', type: 'u8' }],
+  };
+  await assert.rejects(
+    writeXlsx(rowLimitPath, singleFieldSchema, [], 1_048_576),
+    /maximum of 1048575 records/,
+  );
+  await assert.rejects(fs.access(rowLimitPath), { code: 'ENOENT' });
+
+  const tooManyFieldsSchema = {
+    name: 'Record',
+    type: 'cluster',
+    fields: Array.from(
+      { length: 16_384 },
+      (_, index) => ({ name: `field${index}`, type: 'u8' }),
+    ),
+  };
+  await assert.rejects(
+    writeXlsx(columnLimitPath, tooManyFieldsSchema, [], 0),
+    /maximum of 16383 record fields/,
+  );
+  await assert.rejects(fs.access(columnLimitPath), { code: 'ENOENT' });
 });
