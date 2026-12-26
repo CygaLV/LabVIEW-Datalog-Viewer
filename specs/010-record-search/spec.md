@@ -1,0 +1,113 @@
+# Feature Specification: Search File Occurrences
+
+**Feature Branch**: `Search`
+
+**Created**: 2026-12-25
+
+**Status**: Draft
+
+**Input**: User requests to search the loaded file for matching occurrences by adding typed filters, combining them with AND/OR, viewing matching records and their original file positions, and closing the search tab when its main file tab is closed or replaced.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Search a loaded file (Priority: P1)
+
+As a user, I can open a search tab from a loaded file, define a filter, and inspect every matching record from that file.
+
+**Why this priority**: Finding matching occurrences across a file is the core value of this feature.
+
+**Independent Test**: Load a file with known numeric and string values, search for selected values, and verify that the results contain exactly the expected records.
+
+**Acceptance Scenarios**:
+
+1. **Given** a file is loaded in the main viewer, **When** the user selects Search, **Then** a distinct search tab opens for that file.
+2. **Given** a numeric field is selected, **When** the user enters a valid number and runs an Equal, Greater than, or Lower than filter, **Then** only records satisfying that comparison appear.
+3. **Given** a string field is selected, **When** the user enters a valid regular expression and runs the search, **Then** records whose field value matches the expression appear.
+4. **Given** matching records exist anywhere in the file, **When** the user runs the search, **Then** matching records from beyond the currently displayed page are included.
+5. **Given** a search has no matches, **When** it completes, **Then** the search tab clearly reports that no records matched.
+6. **Given** a previous search displayed results, **When** a later search fails while reading the file, **Then** the previous results are cleared and an explicit error is shown.
+
+### User Story 2 - Combine typed filters (Priority: P2)
+
+As a user, I can add multiple filters and combine them to narrow or broaden the set of matching records.
+
+**Why this priority**: Combined filters let users express searches more specific than a single field comparison.
+
+**Independent Test**: Search a fixture with known values using multiple numeric and string filters, both logical operators, range boundaries, and an array field; verify the result set against the expected boolean conditions.
+
+**Acceptance Scenarios**:
+
+1. **Given** the user adds multiple filters, **When** each filter has a valid field, value, comparison, and logical operator, **Then** the search returns records satisfying the combined conditions.
+2. **Given** a numeric field uses Between, **When** the user sets lower and upper values and chooses whether each boundary is included, **Then** records at the boundaries are included or excluded as selected.
+3. **Given** an array field is selected, **When** at least one array element satisfies the filter, **Then** its containing record matches.
+4. **Given** a regular expression or numeric input is invalid, **When** the user attempts to search, **Then** the invalid filter is identified and no search is run.
+
+### User Story 3 - Keep search results tied to their file (Priority: P3)
+
+As a user, I can rely on the search tab being associated with the file that was searched and not remain open with stale results after that file is closed or replaced.
+
+**Why this priority**: Closing dependent search tabs prevents results from being mistaken for results from a different file.
+
+**Independent Test**: Open a search tab, then separately replace the file in the main viewer and close the main tab; verify that the associated search tab closes in each case.
+
+**Acceptance Scenarios**:
+
+1. **Given** a search tab is open for a file, **When** a new file is loaded in the associated main viewer, **Then** the search tab closes.
+2. **Given** a search tab is open for a file, **When** the associated main viewer is closed, **Then** the search tab closes.
+3. **Given** a search tab is already open for the current file, **When** the user selects Search again, **Then** the existing search tab is focused rather than an additional tab being opened.
+
+### Edge Cases
+
+- The user attempts to search before adding a filter or while a required filter value is empty.
+- A numeric value is malformed, or a Between filter has a lower value greater than its upper value.
+- A regular expression is malformed.
+- A numeric value equals a lower or upper range boundary and that boundary is excluded.
+- An array is empty or none of its elements satisfy the filter.
+- Filters combine AND and OR operators; AND is evaluated before OR.
+- A search produces no matches or fails while reading the file; prior results must not be presented as the new search results.
+- The currently displayed page does not contain any matches, but other parts of the file do.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: When a file is loaded, the main viewer MUST provide a Search button near the Load Page button.
+- **FR-002**: Selecting Search MUST open a distinct search tab associated with the currently loaded file. If that file already has an open search tab, the existing tab MUST be focused.
+- **FR-003**: The search tab MUST allow users to add and remove any number of filters. Each filter MUST select a data field exposed by the main viewer using its flat path and provide the comparison value and comparison type.
+- **FR-004**: A numeric field MUST support Equal, Greater than, Lower than, and Between comparisons. Equal, Greater than, and Lower than MUST accept one numeric value.
+- **FR-005**: A numeric Between filter MUST require lower and upper numeric values and let the user independently include or exclude each boundary. A lower value greater than the upper value MUST be rejected with a clear validation message.
+- **FR-006**: A string field MUST offer Equal as its comparison type, interpreted as regular-expression matching. Matching MUST be case-sensitive by default, and the expression MUST match wherever it occurs in the field value unless the expression specifies otherwise. Other numeric comparisons MUST NOT be offered for string fields.
+- **FR-007**: A filter on an array field MUST match a record when at least one array element satisfies the selected comparison. Numeric elements MUST use numeric comparison rules and string elements MUST use regular-expression rules.
+- **FR-008**: Filters after the first MUST be combinable with AND or OR. AND MUST take precedence over OR.
+- **FR-009**: Running a search MUST evaluate the filters against the entire loaded file, not only the records currently displayed in the main viewer.
+- **FR-010**: Search results MUST display each matching record's values in a table comparable to the main viewer's record table and MUST show that record's original, one-based position in the file. Results MUST retain source-file order.
+- **FR-011**: The search tab MUST provide a Search action to apply the current filters. It MUST clearly report when no records match.
+- **FR-012**: The search MUST NOT run when a required value is missing, a numeric value is invalid, a regular expression is invalid, or a range is invalid. The user MUST be shown which filter needs correction.
+- **FR-013**: If a search fails, the search tab MUST show an explicit error and MUST NOT leave earlier results presented as the result of the failed search.
+- **FR-014**: Loading a different file in the associated main viewer MUST close its search tab. Closing the main viewer tab MUST also close its associated search tab.
+
+### Key Entities *(include if feature involves data)*
+
+- **Search filter**: A selected field, typed comparison value or range, comparison type, and logical relationship to other filters.
+- **Search query**: The ordered collection of filters and their AND/OR relationships.
+- **Search result**: A matching source record, its displayed values, and its original one-based file position.
+- **Search tab**: A search view associated with one loaded file in the main viewer.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: For representative files containing numbers, strings, and arrays, acceptance tests return 100% of expected matches and zero non-matching records for supported filters.
+- **SC-002**: In all search-result tests, 100% of displayed record positions match the records' original one-based positions in the source file, and results remain in source order.
+- **SC-003**: Users can complete a three-filter search that uses both AND and OR and correctly identify its matching records.
+- **SC-004**: In every tested file-replacement and main-tab-close case, the associated search tab closes and no stale search results remain open.
+- **SC-005**: At least 9 out of 10 first-time users can add a filter, run a search, and identify a matching record without assistance.
+
+## Assumptions
+
+- Searches use the complete file associated with the main viewer, rather than only the current page.
+- Each additional filter's AND/OR choice combines it with the preceding filter expression; standard AND-before-OR precedence applies.
+- Regular expressions are case-sensitive unless the expression itself specifies otherwise.
+- Arrays contain values that can be compared using the numeric or string rules; a record matches when any one element matches.
+- Only numeric fields, string fields, and arrays of those values are filterable in this feature.
+- A search tab is unique to its associated main viewer and is reused when the user requests Search again for that file.
