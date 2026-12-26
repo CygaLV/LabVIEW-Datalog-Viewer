@@ -90,3 +90,11 @@ The extension reads the file in batches and shows progress. Choose a local desti
 In flat layouts, nested cluster fields use dot-separated column names (for example, `Settings.Enabled`). In all formats, each array is written with its values separated by commas, and enum values include the label and raw numeric value when a label is available. The record number is included in the first column.
 
 Complex and fixed-point values, multidimensional arrays, and non-local files are not currently supported.
+
+## Support the project
+
+[![Buy Me A Coffee](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://buymeacoffee.com/cyrilg)
+
+If this project saves you time or is useful to you, consider supporting its development by buying me a coffee ☕. Your contribution helps keep the repository maintained, fix bugs, and add new features.
+
+Thank you so much for your support!
