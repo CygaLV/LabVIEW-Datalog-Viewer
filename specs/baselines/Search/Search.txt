@@ -1,0 +1,22 @@
+I want to be able to search for specific occurences with the selected file.
+When a file is loaded, close to the 'Load Page' button, i want to see a 'Search ...' button. When clicking on this button, a distinct tab opens in VS Code.
+
+In the search tab, a user can add as many filters as he wants.
+A filter consist of selecting (from a drop down) one of the data that the user set in the main tab (flat path), a value to search (mandatory), a comparator (Equal, Greater than, Lower than or Between ; mandatory) and an Operator (AND or OR).
+
+The value to search depends of the datatype of each column.
+If the datatype is a number, and the comparator is 'Equal', 'Lower than', 'Greater than' the value to search can only be a number.
+If a data is a number, and the comparator is 'Between' the user must specify 2 numbers : one for the top limit and one for the bottom limit. The top / bottom limit can be included or excluded, upon user choice.
+
+If the datatype is string, the value to search can be specified as a regex.
+
+If the data selected contains an array, the value to search can be any value of the array.
+
+The Operators allows cumulating the filters.
+
+A Search button, in the Search tab, allows applying the filter and start searching for occurences within the file.
+Each occurence appear in a table similar to the table in the main tab.
+The record index shown is the one in the file for each record validating the filters.
+
+If a new file is loaded in the main tab, the previously opened search tab is closed.
+If the main tab is closed, the search tab is closed automatically.
