@@ -90,7 +90,7 @@ No setup changes are required: the repository already has the CommonJS extension
 **Purpose**: Document user-facing behavior and validate the integrated feature.
 
 - [X] T016 [P] Update `README.md` to document opening Search, supported comparisons, filter combinations, whole-file behavior, progress/cancellation, result record positions, and Search-tab lifecycle.
-- [ ] T017 Run `npm test` from `package.json` and complete the end-to-end scenarios in `specs/010-record-search/quickstart.md`; fix any failing tests, incorrect statuses, or inconsistent behavior in the corresponding source or media files.
+- [X] T017 Run `npm test` from `package.json` and complete the end-to-end scenarios in `specs/010-record-search/quickstart.md`; fix any failing tests, incorrect statuses, or inconsistent behavior in the corresponding source or media files.
 
 ---
 

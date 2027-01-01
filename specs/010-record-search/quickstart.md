@@ -30,6 +30,11 @@ Expected: all existing and search-focused Node.js tests pass, including typed co
 9. Run a query with no matches and confirm a clear empty state. Trigger a read/decode error and confirm an explicit error with no stale results.
 10. With a Search tab open, load another Datalog file in its owner viewer and confirm the Search tab closes. Repeat, then close the owner viewer and confirm the Search tab closes.
 
+## Validation record
+
+- **Automated tests**: Passed (`npm test`, 48 tests) on 2027-01-01.
+- **Manual end-to-end scenarios**: All 10 scenarios passed, as reported by the user on 2027-01-01.
+
 ## Related design
 
 - [Data model](./data-model.md) defines filter and result semantics.
