@@ -8,6 +8,7 @@ A community-built VS Code extension for viewing National Instruments LabVIEW Dat
 - Start from the record structure and field names detected in the file metadata, then edit them in the visual tree editor.
 - Choose the number of records to inspect per page (50 by default, up to 10,000).
 - Read indexed record ranges instead of loading the entire file.
+- Search the entire loaded file with typed filters, progress updates, and cancellation.
 - Save and reuse the type definition beside the Datalog file.
 - Export the current page or the entire Datalog file to an Excel workbook (`.xlsx`).
 
@@ -56,6 +57,20 @@ Select **Save record type** to reuse the current definition. It is saved next to
 Set **Records per page** to a value from 1 to 10,000, then select **Load page**. Use **Previous** and **Next** to browse the file. The viewer reads indexed record ranges rather than loading the entire file into memory.
 
 Pages are capped at 8 MiB, so a page may contain fewer records than requested. A single record larger than this limit is reported as an error.
+
+### Search records
+
+Select **Search** beside **Load page** to open a separate Search tab for the loaded file. Search scans the entire file in bounded batches; it does not change the currently displayed page. Progress reports the number of records checked and matches found. Select **Cancel search** to stop a scan. The Search tab closes when its owner viewer loads another file or is closed, and selecting **Search** again focuses the existing tab.
+
+Add one or more filters using the displayed leaf fields, including nested cluster paths:
+
+- Numeric fields support **Equal**, **Greater than**, **Less than**, and **Between**. Between lets you include or exclude each endpoint independently. Integer comparisons preserve I64/U64 precision.
+- String **Equal** treats the input as a case-sensitive regular expression matched anywhere in the value.
+- Boolean and enum fields support exact equality. Enum filters use the raw stored integer value; configured labels are shown for context.
+- Array filters use the element type's comparison and match when any element matches. Empty arrays do not match.
+- Additional filters can join with **AND** or **OR**. **AND** takes precedence over **OR**.
+
+Matching rows remain in source order and include the original one-based record number. A completed search displays the full result set; canceled or failed searches clear partial results. A record larger than the reader's existing 8 MiB page bound is reported as an explicit read error.
 
 ### Export to Excel
 

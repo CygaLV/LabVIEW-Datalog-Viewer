@@ -298,6 +298,69 @@ button.cancel:focus-visible {
   background: var(--vscode-inputValidation-errorBackground);
   border-left: 3px solid var(--vscode-inputValidation-errorBorder);
   white-space: normal;
+}
+
+.search-filter {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 1px solid var(--vscode-panel-border);
+  border-radius: 4px;
+}
+
+.search-filter legend {
+  padding: 0 4px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.search-control {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.search-control input {
+  min-width: 140px;
+}
+
+#search-status,
+#results-status {
+  overflow-wrap: anywhere;
+}
+
+#search-status {
+  flex: 1 1 240px;
+}
+
+#search-results table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+#search-results th,
+#search-results td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+  text-align: left;
+  vertical-align: top;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#search-results thead {
+  position: sticky;
+  top: 0;
+  background: var(--vscode-editor-background);
+}
+
+#search-results th:first-child {
+  white-space: nowrap;
   overflow-wrap: anywhere;
 }
 

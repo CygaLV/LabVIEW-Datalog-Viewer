@@ -42,6 +42,7 @@ const tableContainer = document.getElementById('table-container');
 const message = document.getElementById('message');
 const pageSizeInput = document.getElementById('page-size');
 const loadPageButton = document.getElementById('load-page');
+const searchButton = document.getElementById('search-file');
 const previousButton = document.getElementById('previous-page');
 const nextButton = document.getElementById('next-page');
 const exportPageButton = document.getElementById('export-page');
@@ -117,7 +118,7 @@ function invalidateDisplayedPage() {
   previousButton.disabled = true;
   nextButton.disabled = true;
   updateExportButtons();
-  vscode.postMessage({ type: 'schemaChanged', schemaRevision });
+  vscode.postMessage({ type: 'schemaChanged', schemaRevision, schema });
 }
 
 function showSaveStatus(text, isError = false) {
@@ -286,6 +287,7 @@ function updateExportButtons() {
   loadFileButton.disabled = loadingFile || pageReadsInProgress.size > 0 || exporting;
   saveTypeButton.disabled = !initialized || loadingFile;
   loadPageButton.disabled = !initialized || recordCount === 0 || loadingFile;
+  searchButton.disabled = !initialized || loadingFile || schema.fields.length === 0;
   exportPageButton.disabled = !displayedPage || exporting || loadingFile;
   exportFileButton.disabled = !initialized || schema.fields.length === 0 || exporting || loadingFile;
 }
@@ -382,6 +384,12 @@ loadPageButton.addEventListener('click', () => {
 
 loadFileButton.addEventListener('click', () => {
   vscode.postMessage({ type: 'loadDatalog' });
+});
+
+searchButton.addEventListener('click', () => {
+  if (initialized && !loadingFile) {
+    vscode.postMessage({ type: 'openSearch', schema, schemaRevision });
+  }
 });
 
 previousButton.addEventListener('click', () => {

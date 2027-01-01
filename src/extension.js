@@ -3,12 +3,15 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const vscode = require('vscode');
 const { openDatalog, readPage, validateSchema } = require('./datalog');
+const { compileQuery, listFields } = require('./search');
+const { createEvaluator } = require('./searchWorker');
 const { writeCsv } = require('./csvExport');
 const { writeXlsx } = require('./xlsxExport');
 
 let output;
 
 const EXPORT_PAGE_SIZE = 10_000;
+const SEARCH_PAGE_SIZE = 1_000;
 
 function sidecarPath(filePath) {
   return `${filePath}.type.json`;
@@ -44,6 +47,7 @@ function createPanel(context) {
       localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'media')],
     },
   );
+  const mainViewerPanel = panel;
   const scriptUri = panel.webview.asWebviewUri(
     vscode.Uri.joinPath(context.extensionUri, 'media', 'app.js'),
   );
@@ -93,6 +97,7 @@ function createPanel(context) {
             <input id="page-size" type="number" min="1" max="10000" step="1" value="50">
           </label>
           <button id="load-page" type="button">Load page</button>
+          <button id="search-file" type="button" disabled>Search</button>
           <button id="previous-page" type="button" disabled>Previous</button>
           <button id="next-page" type="button" disabled>Next</button>
         </div>
@@ -150,9 +155,338 @@ function createPanel(context) {
   let schemaRevision = 0;
   let nextPageReadId = 0;
   const activePageReads = new Set();
+  const activeSearchReads = new Set();
   let disposed = false;
   let loadingFile = false;
   let exporting = false;
+  let searchPanel;
+  let searchSession;
+  let activeSearch;
+  let nextSearchId = 1;
+
+  function cancelActiveSearch(run = activeSearch) {
+    if (!run || run.cancelled) {
+      return;
+    }
+    run.cancelled = true;
+    run.worker?.terminate().catch((error) => output.appendLine(error.message));
+  }
+
+  function closeSearchPanel() {
+    const panelToClose = searchPanel;
+    searchPanel = undefined;
+    if (searchSession) {
+      searchSession.state = 'disposed';
+    }
+    searchSession = undefined;
+    cancelActiveSearch();
+    panelToClose?.dispose();
+  }
+
+  function postSearchMessage(panel, message) {
+    if (!disposed && searchPanel === panel) {
+      panel.webview.postMessage(message);
+    }
+  }
+
+  function setSearchSchema(schema, revision) {
+    if (!searchSession || !searchPanel) {
+      return;
+    }
+    if (activeSearch && activeSearch.schemaRevision !== revision) {
+      cancelActiveSearch();
+      searchSession.state = 'canceled';
+    } else {
+      searchSession.state = 'idle';
+      searchSession.activeSearchId = undefined;
+    }
+    searchSession.schema = schema;
+    searchSession.schemaRevision = revision;
+    postSearchMessage(searchPanel, {
+      type: 'searchSchemaChanged',
+      schema,
+      fields: listFields(schema),
+      schemaRevision: revision,
+    });
+  }
+
+  function createSearchPanel(schema, revision) {
+    const panel = vscode.window.createWebviewPanel(
+      'datalogReader.search',
+      `Search: ${path.basename(fileUri.fsPath)}`,
+      vscode.ViewColumn.Beside,
+      {
+        enableScripts: true,
+        localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'media')],
+      },
+    );
+    const scriptUri = panel.webview.asWebviewUri(
+      vscode.Uri.joinPath(context.extensionUri, 'media', 'search.js'),
+    );
+    const styleUri = panel.webview.asWebviewUri(
+      vscode.Uri.joinPath(context.extensionUri, 'media', 'styles.css'),
+    );
+    const nonce = crypto.randomBytes(16).toString('base64');
+
+    panel.webview.html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${panel.webview.cspSource}; script-src 'nonce-${nonce}';">
+  <link rel="stylesheet" href="${styleUri}">
+  <title>Search Datalog Records</title>
+</head>
+<body>
+  <header>
+    <h1>Search occurrences</h1>
+    <p id="search-file-name" role="status"></p>
+  </header>
+  <main>
+    <section aria-labelledby="search-filters-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="search-filters-title">Filters</h2>
+          <p>Search every record in the loaded file.</p>
+        </div>
+      </div>
+      <div id="search-filters"></div>
+      <div class="actions">
+        <button id="add-filter" type="button">Add filter</button>
+        <button id="run-search" type="button">Search</button>
+        <button id="cancel-search" class="cancel" type="button" disabled>Cancel search</button>
+        <span id="search-status" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+    <section aria-labelledby="search-results-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="search-results-title">Results</h2>
+          <p id="results-status" role="status" aria-live="polite">Add a filter and select Search.</p>
+        </div>
+      </div>
+      <div id="search-results" class="table-container"></div>
+    </section>
+  </main>
+  <script nonce="${nonce}" src="${scriptUri}"></script>
+</body>
+</html>`;
+
+    searchPanel = panel;
+    searchSession = {
+      ownerPanel: mainViewerPanel,
+      fileIdentity: fileUri.fsPath,
+      schemaRevision: revision,
+      activeSearchId: undefined,
+      state: 'idle',
+      schema,
+    };
+
+    panel.webview.onDidReceiveMessage(async (message) => {
+      try {
+        if (searchPanel !== panel || !searchSession) {
+          return;
+        }
+        if (!message || typeof message !== 'object' || Array.isArray(message)) {
+          throw new Error('The search message is invalid.');
+        }
+        if (message.type === 'ready') {
+          postSearchMessage(panel, {
+            type: 'searchInit',
+            fileName: path.basename(fileUri.fsPath),
+            recordCount: datalog.header.recordCount,
+            schema: searchSession.schema,
+            fields: listFields(searchSession.schema),
+            schemaRevision: searchSession.schemaRevision,
+          });
+        } else if (message.type === 'startSearch') {
+          await runSearch(panel, message);
+        } else if (message.type === 'cancelSearch') {
+          const run = activeSearch;
+          if (run && message.searchId === run.searchId) {
+            cancelActiveSearch(run);
+            searchSession.state = 'canceled';
+          }
+        }
+      } catch (error) {
+        if (
+          message?.type === 'startSearch'
+          && searchSession
+          && searchPanel === panel
+          && message.schemaRevision === searchSession.schemaRevision
+        ) {
+          searchSession.state = 'failed';
+        }
+        reportError(panel, error, 'searchError', {
+          searchId: message?.searchId,
+          schemaRevision: message?.schemaRevision,
+        });
+      }
+    });
+
+    panel.onDidDispose(() => {
+      if (searchPanel === panel) {
+        searchPanel = undefined;
+        if (searchSession) {
+          searchSession.state = 'disposed';
+        }
+        searchSession = undefined;
+        cancelActiveSearch();
+      }
+    });
+    return panel;
+  }
+
+  function openSearchPanel(schema, revision) {
+    if (!datalog || !fileUri || loadingFile) {
+      throw new Error('Load a Datalog file before opening Search.');
+    }
+    if (!Number.isSafeInteger(revision) || revision !== schemaRevision) {
+      throw new Error('The active record type changed. Try opening Search again.');
+    }
+    const validatedSchema = validateSchema(schema);
+    if (searchPanel && searchSession?.fileIdentity === fileUri.fsPath) {
+      searchPanel.reveal(vscode.ViewColumn.Beside, true);
+      if (searchSession.schemaRevision !== revision) {
+        setSearchSchema(validatedSchema, revision);
+      }
+      return;
+    }
+    closeSearchPanel();
+    createSearchPanel(validatedSchema, revision);
+  }
+
+  async function runSearch(panel, message) {
+    const session = searchSession;
+    if (
+      !session
+      || searchPanel !== panel
+      || !datalog
+      || message.schemaRevision !== schemaRevision
+      || message.schemaRevision !== session.schemaRevision
+    ) {
+      throw new Error('The loaded file or record type changed. Reopen Search and try again.');
+    }
+    if (!Number.isSafeInteger(message.searchId) || message.searchId < 1) {
+      throw new Error('The search request identifier is invalid.');
+    }
+    compileQuery(message.filters, session.schema);
+    cancelActiveSearch();
+
+    const sourceDatalog = datalog;
+    const run = {
+      searchId: message.searchId,
+      schemaRevision: session.schemaRevision,
+      schema: session.schema,
+      cancelled: false,
+      worker: undefined,
+    };
+    activeSearch = run;
+    session.activeSearchId = run.searchId;
+    session.state = 'running';
+    postSearchMessage(panel, {
+      type: 'searchStarted',
+      searchId: run.searchId,
+      schemaRevision: run.schemaRevision,
+      recordCount: sourceDatalog.header.recordCount,
+    });
+
+    try {
+      run.worker = createEvaluator(message.filters, run.schema);
+      await run.worker.ready;
+      let startRecord = 0;
+      let matchCount = 0;
+      while (startRecord < sourceDatalog.header.recordCount) {
+        if (run.cancelled || activeSearch !== run || datalog !== sourceDatalog) {
+          break;
+        }
+        const pageRead = readPage(
+          sourceDatalog.handle,
+          sourceDatalog.fileSize,
+          sourceDatalog.header,
+          run.schema,
+          startRecord,
+          SEARCH_PAGE_SIZE,
+        );
+        activeSearchReads.add(pageRead);
+        let page;
+        try {
+          page = await pageRead;
+        } finally {
+          activeSearchReads.delete(pageRead);
+        }
+        if (run.cancelled || activeSearch !== run || datalog !== sourceDatalog) {
+          break;
+        }
+        if (page.rows.length === 0) {
+          throw new Error('The Datalog reader returned an empty page before reaching the end of the file.');
+        }
+        const matches = await run.worker.evaluateBatch(page.rows, startRecord);
+        if (run.cancelled || activeSearch !== run || datalog !== sourceDatalog) {
+          break;
+        }
+        matchCount += matches.length;
+        if (matches.length > 0) {
+          postSearchMessage(panel, {
+            type: 'searchResults',
+            searchId: run.searchId,
+            schemaRevision: run.schemaRevision,
+            matches,
+          });
+        }
+        startRecord += page.rows.length;
+        postSearchMessage(panel, {
+          type: 'searchProgress',
+          searchId: run.searchId,
+          schemaRevision: run.schemaRevision,
+          recordsChecked: startRecord,
+          recordCount: sourceDatalog.header.recordCount,
+          matchCount,
+        });
+      }
+      if (run.cancelled) {
+        if (session.state !== 'disposed') {
+          session.state = 'canceled';
+        }
+        postSearchMessage(panel, {
+          type: 'searchCanceled',
+          searchId: run.searchId,
+          schemaRevision: run.schemaRevision,
+        });
+      } else {
+        session.state = 'completed';
+        postSearchMessage(panel, {
+          type: 'searchCompleted',
+          searchId: run.searchId,
+          schemaRevision: run.schemaRevision,
+          matchCount,
+        });
+      }
+    } catch (error) {
+      if (run.cancelled) {
+        if (session.state !== 'disposed') {
+          session.state = 'canceled';
+        }
+        postSearchMessage(panel, {
+          type: 'searchCanceled',
+          searchId: run.searchId,
+          schemaRevision: run.schemaRevision,
+        });
+      } else {
+        session.state = 'failed';
+        reportError(panel, error, 'searchError', {
+          searchId: run.searchId,
+          schemaRevision: run.schemaRevision,
+        });
+      }
+    } finally {
+      await run.worker?.terminate();
+      if (activeSearch === run) {
+        activeSearch = undefined;
+        session.activeSearchId = undefined;
+      }
+    }
+  }
 
   async function exportRecords(kind, requestedSchema, format, delimiter) {
     if (!datalog) {
@@ -285,7 +619,13 @@ function createPanel(context) {
         return;
       }
 
-      await Promise.allSettled(activePageReads);
+      closeSearchPanel();
+      await Promise.allSettled([...activePageReads, ...activeSearchReads]);
+      if (disposed) {
+        await candidate.handle.close();
+        candidate = undefined;
+        return;
+      }
       const previousDatalog = datalog;
       datalog = candidate;
       candidate = undefined;
@@ -343,8 +683,12 @@ function createPanel(context) {
         if (!Number.isSafeInteger(message.schemaRevision) || message.schemaRevision <= schemaRevision) {
           throw new Error('The record type revision is invalid.');
         }
+        const updatedSchema = validateSchema(message.schema);
         schemaRevision = message.schemaRevision;
         currentPage = undefined;
+        setSearchSchema(updatedSchema, schemaRevision);
+      } else if (message.type === 'openSearch') {
+        openSearchPanel(message.schema, message.schemaRevision);
       } else if (message.type === 'loadPage') {
         if (!datalog || loadingFile) {
           throw new Error('The Datalog file is not ready yet.');
@@ -423,8 +767,12 @@ function createPanel(context) {
 
   panel.onDidDispose(() => {
     disposed = true;
-    if (datalog) {
-      datalog.handle.close().catch((error) => output.appendLine(error.message));
+    closeSearchPanel();
+    const handle = datalog?.handle;
+    if (handle) {
+      Promise.allSettled([...activePageReads, ...activeSearchReads])
+        .then(() => handle.close())
+        .catch((error) => output.appendLine(error.message));
     }
   });
 

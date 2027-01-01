@@ -20,8 +20,8 @@ No setup changes are required: the repository already has the CommonJS extension
 
 **Purpose**: Provide schema field discovery and reusable search primitives needed by all user stories.
 
-- [ ] T001 Add schema-path and field-option unit tests in `test/search.test.js`, covering nested cluster leaf paths, displayed arrays, and rejection of unknown paths.
-- [ ] T002 Implement schema field discovery and path validation in `src/search.js`; enforce `Search Filter.fieldPath` resolution and derive `Search Filter.fieldType` from the active schema as defined in `data-model.md`.
+- [X] T001 Add schema-path and field-option unit tests in `test/search.test.js`, covering nested cluster leaf paths, displayed arrays, and rejection of unknown paths.
+- [X] T002 Implement schema field discovery and path validation in `src/search.js`; enforce `Search Filter.fieldPath` resolution and derive `Search Filter.fieldType` from the active schema as defined in `data-model.md`.
 
 **Checkpoint**: Shared schema discovery is tested and available before story-specific search behavior is added.
 
@@ -35,17 +35,17 @@ No setup changes are required: the repository already has the CommonJS extension
 
 ### Tests for User Story 1
 
-- [ ] T003 [P] [US1] Add unit tests in `test/search.test.js` for numeric Equal, Greater than, and Lower than comparisons; case-sensitive substring regular expressions; invalid patterns; and empty result behavior.
-- [ ] T004 [P] [US1] Add worker tests in `test/searchWorker.test.js` for evaluating batches in order and terminating evaluation on cancellation.
+- [X] T003 [P] [US1] Add unit tests in `test/search.test.js` for numeric Equal, Greater than, and Lower than comparisons; case-sensitive substring regular expressions; invalid patterns; and empty result behavior.
+- [X] T004 [P] [US1] Add worker tests in `test/searchWorker.test.js` for evaluating batches in order and terminating evaluation on cancellation.
 
 ### Implementation for User Story 1
 
-- [ ] T005 [US1] Implement numeric and string matching and pre-scan input validation in `src/search.js`; enforce `Search Filter.comparison` and `Search Filter.value` rules for numeric and string types from `data-model.md`, preserving exact integer comparisons and case-sensitive regex substring matching.
-- [ ] T006 [US1] Implement the batch evaluator worker in `src/searchWorker.js`, using the validated search primitives from `src/search.js` and supporting termination when a search is canceled.
-- [ ] T007 [P] [US1] Add the Search action beside Load page in `media/app.js` and send the active schema and schema revision to the extension when requested.
-- [ ] T008 [US1] Create or focus the associated Search webview from `src/extension.js`; populate `Search Session.ownerPanel`, `Search Session.fileIdentity`, `Search Session.schemaRevision`, `Search Session.activeSearchId`, and `Search Session.state` according to `data-model.md`.
-- [ ] T009 [US1] Implement bounded full-file scanning and progress, result, completion, cancellation, and error messages in `src/extension.js`; validate the single filter before scanning and stream each match's `Search Result.recordNumber` and `Search Result.values` as defined in `data-model.md`, using the existing page reader and worker.
-- [ ] T010 [US1] Implement the single-filter form, progress/cancel controls, empty/error states, and source-ordered result table in `media/search.js` and theme-aware styles in `media/styles.css`; render values using text-only DOM operations.
+- [X] T005 [US1] Implement numeric and string matching and pre-scan input validation in `src/search.js`; enforce `Search Filter.comparison` and `Search Filter.value` rules for numeric and string types from `data-model.md`, preserving exact integer comparisons and case-sensitive regex substring matching.
+- [X] T006 [US1] Implement the batch evaluator worker in `src/searchWorker.js`, using the validated search primitives from `src/search.js` and supporting termination when a search is canceled.
+- [X] T007 [P] [US1] Add the Search action beside Load page in `media/app.js` and send the active schema and schema revision to the extension when requested.
+- [X] T008 [US1] Create or focus the associated Search webview from `src/extension.js`; populate `Search Session.ownerPanel`, `Search Session.fileIdentity`, `Search Session.schemaRevision`, `Search Session.activeSearchId`, and `Search Session.state` according to `data-model.md`.
+- [X] T009 [US1] Implement bounded full-file scanning and progress, result, completion, cancellation, and error messages in `src/extension.js`; validate the single filter before scanning and stream each match's `Search Result.recordNumber` and `Search Result.values` as defined in `data-model.md`, using the existing page reader and worker.
+- [X] T010 [US1] Implement the single-filter form, progress/cancel controls, empty/error states, and source-ordered result table in `media/search.js` and theme-aware styles in `media/styles.css`; render values using text-only DOM operations.
 
 **Checkpoint**: User Story 1 can be demonstrated independently using the numeric and string filter flow and the first five manual validation scenarios in `quickstart.md`.
 
@@ -59,13 +59,13 @@ No setup changes are required: the repository already has the CommonJS extension
 
 ### Tests for User Story 2
 
-- [ ] T011 [US2] Add tests in `test/search.test.js` for Between with included/excluded endpoints, invalid and reversed ranges, arrays with matching and empty values, Boolean and enum equality, and mixed AND/OR expressions where AND takes precedence.
+- [X] T011 [US2] Add tests in `test/search.test.js` for Between with included/excluded endpoints, invalid and reversed ranges, arrays with matching and empty values, Boolean and enum equality, and mixed AND/OR expressions where AND takes precedence.
 
 ### Implementation for User Story 2
 
-- [ ] T012 [US2] Extend `src/search.js` to validate and evaluate every `Search Filter.fieldPath`, `Search Filter.fieldType`, `Search Filter.comparison`, `Search Filter.value`, `Search Filter.upperValue`, `Search Filter.includeLower`, `Search Filter.includeUpper`, and `Search Filter.joinWithPrevious` constraint from `data-model.md`; evaluate the ordered `Search Query` with at least one filter and AND-before-OR precedence.
-- [ ] T013 [US2] Extend `media/search.js` with add/remove filter rows and controls appropriate to each field type, including numeric range endpoints and inclusion choices, Boolean selection, enum raw-value input with optional labels, and AND/OR joins.
-- [ ] T014 [US2] Validate the complete query against the active schema before starting the scan in `src/extension.js`, and display filter-specific validation errors from the Search webview without starting an invalid search.
+- [X] T012 [US2] Extend `src/search.js` to validate and evaluate every `Search Filter.fieldPath`, `Search Filter.fieldType`, `Search Filter.comparison`, `Search Filter.value`, `Search Filter.upperValue`, `Search Filter.includeLower`, `Search Filter.includeUpper`, and `Search Filter.joinWithPrevious` constraint from `data-model.md`; evaluate the ordered `Search Query` with at least one filter and AND-before-OR precedence.
+- [X] T013 [US2] Extend `media/search.js` with add/remove filter rows and controls appropriate to each field type, including numeric range endpoints and inclusion choices, Boolean selection, enum raw-value input with optional labels, and AND/OR joins.
+- [X] T014 [US2] Validate the complete query against the active schema before starting the scan in `src/extension.js`, and display filter-specific validation errors from the Search webview without starting an invalid search.
 
 **Checkpoint**: User Stories 1 and 2 work independently; run the multi-filter manual validation scenarios in `quickstart.md`.
 
@@ -79,7 +79,7 @@ No setup changes are required: the repository already has the CommonJS extension
 
 ### Implementation for User Story 3
 
-- [ ] T015 [US3] Complete Search Session lifecycle handling in `src/extension.js`; enforce `Search Session.ownerPanel`, `Search Session.fileIdentity`, `Search Session.schemaRevision`, `Search Session.activeSearchId`, and `Search Session.state` transitions from `data-model.md`, terminating active workers and ignoring stale messages on replacement or disposal.
+- [X] T015 [US3] Complete Search Session lifecycle handling in `src/extension.js`; enforce `Search Session.ownerPanel`, `Search Session.fileIdentity`, `Search Session.schemaRevision`, `Search Session.activeSearchId`, and `Search Session.state` transitions from `data-model.md`, terminating active workers and ignoring stale messages on replacement or disposal.
 
 **Checkpoint**: All user stories meet their independent acceptance criteria, including both owner-tab closure cases.
 
@@ -89,7 +89,7 @@ No setup changes are required: the repository already has the CommonJS extension
 
 **Purpose**: Document user-facing behavior and validate the integrated feature.
 
-- [ ] T016 [P] Update `README.md` to document opening Search, supported comparisons, filter combinations, whole-file behavior, progress/cancellation, result record positions, and Search-tab lifecycle.
+- [X] T016 [P] Update `README.md` to document opening Search, supported comparisons, filter combinations, whole-file behavior, progress/cancellation, result record positions, and Search-tab lifecycle.
 - [ ] T017 Run `npm test` from `package.json` and complete the end-to-end scenarios in `specs/010-record-search/quickstart.md`; fix any failing tests, incorrect statuses, or inconsistent behavior in the corresponding source or media files.
 
 ---
