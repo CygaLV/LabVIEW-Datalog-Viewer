@@ -29,12 +29,12 @@ Messages use the existing extension-host/webview message boundary and are scoped
 | Search webview → extension | Start search | Search identifier, schema revision, ordered filters |
 | Search webview → extension | Cancel search | Active search identifier |
 | Extension → search webview | Search started / progress | Search identifier, records checked, total records |
-| Extension → search webview | Result batch | Search identifier, schema revision, matching rows with original zero-based start position |
+| Extension → search webview | Result batch | Search identifier, schema revision, matching rows with original one-based record numbers |
 | Extension → search webview | Search completed | Search identifier, total matches |
 | Extension → search webview | Search canceled | Search identifier, canceled status |
 | Extension → search webview | Search failed | Search identifier, explicit user-readable error |
 
-The webview derives one-based displayed record numbers from each result batch's source start position. Messages for an obsolete search or schema revision are ignored. Webview data is validated by the extension; UI data is rendered as text, not markup.
+Messages for an obsolete search or schema revision are ignored. Webview data is validated by the extension; UI data is rendered as text, not markup.
 
 ## Results and lifecycle
 
